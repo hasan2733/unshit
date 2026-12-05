@@ -371,6 +371,10 @@ export const unlistedDependencyDetector: Detector = {
     const seen = new Set<string>();
     for (const file of ctx.files) {
       if (/(^|\/)(docs|fixtures|__fixtures__|examples)\//.test(file.relPath)) continue;
+      // Python, Rust and Dart have their own import graphs; a JS import regex over them reads string literals.
+      if (!nodeUsageSource(file)) continue;
+      // Python, Rust and Dart have their own import graphs; a JS import regex over them reads string literals.
+      if (NON_JS_SOURCE_EXTS.has(file.ext)) continue;
       for (const spec of collectModuleSpecs(file)) {
         if ((spec.text.startsWith('@site/') || DOCUSAURUS_VIRTUAL_RE.test(spec.text)) && inDocusaurusSite(file.absPath)) continue;
         const name = unlistedSpecName(spec.text, aliases, rootDeclared, declaredFor(file.relPath), workspaceNames, projectName);

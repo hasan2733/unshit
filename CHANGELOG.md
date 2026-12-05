@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - A file the parser cannot handle, such as one nested thousands of levels deep, is reported as not analyzed and the rest of the project is still scanned, instead of aborting with a stack overflow. ([#44](https://github.com/elbayoumi/unshit/issues/44))
+- `deps/unlisted-dependency` no longer scans `.py`, `.rs` and `.dart` files for JS imports, so text inside Python strings (an f-string placeholder, a `require()` line in a string) is not reported as a missing package. ([#38](https://github.com/elbayoumi/unshit/issues/38))
 - `code/duplicate-block` no longer overflows the stack or grows quadratically when hundreds of files share the same block; past 12 files sharing a block, each file is paired with its neighbour only. ([#45](https://github.com/elbayoumi/unshit/issues/45))
 - Dart architecture graphs no longer count import-like text inside comments or strings as an import, and no longer lose a real `import` that follows a raw string ending in a backslash.
 - The frozen benchmark runner scans each case without its `expected.json`; the label named the dependency under test and made `deps/unused-dependency` recall 0% on main.
