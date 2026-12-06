@@ -29,11 +29,29 @@ function positionOf(content: string, index: number): { line: number; column: num
   return { line, column };
 }
 
-/** 1-based line/column of the `"key":` occurrence for `key` in a JSON manifest. */
-export function keyLine(text: string, key: string): { line: number; column: number } | null {
-  const m = new RegExp(`^(\\s*)"${escapeRegExp(key)}"`, 'm').exec(text);
-  if (!m) return null;
-  return positionOf(text, (m.index ?? 0) + (m[1] ?? '').length);
+/** Find declared Node dependencies by JSON structure, regardless of whitespace. */
+export function dependencySpans(text: string): Map<string, { line: number; column: number }> {
+  const spans = new Map<string, { line: number; column: number }>();
+  const json = ts.parseJsonText('package.json', text);
+  const statement = json.statements[0];
+  if (!statement || !ts.isExpressionStatement(statement) || !ts.isObjectLiteralExpression(statement.expression)) return spans;
+  const declarations = new Map<string, ts.Expression>();
+  for (const property of statement.expression.properties) {
+    if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.name)) continue;
+    if (property.name.text === 'dependencies' || property.name.text === 'devDependencies') {
+      declarations.set(property.name.text, property.initializer);
+    }
+  }
+  for (const section of ['dependencies', 'devDependencies']) {
+    const value = declarations.get(section);
+    if (!value || !ts.isObjectLiteralExpression(value)) continue;
+    for (const property of value.properties) {
+      if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.name)) continue;
+      const lc = json.getLineAndCharacterOfPosition(property.name.getStart(json));
+      spans.set(property.name.text, { line: lc.line + 1, column: lc.character + 1 });
+    }
+  }
+  return spans;
 }
 
 export function readJson(rootDir: string, rel: string): Record<string, unknown> | null {

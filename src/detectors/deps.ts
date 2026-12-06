@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import type { Detector, DetectorContext, FileEntry, Finding } from '../contracts.js';
 import {
   collectModuleSpecs, collectModuleSpecsFromContext, collectUsedNames,
-  isBareSpec, isCommonTooling, isConfigFileNamed, keyLine, packageName,
+  isBareSpec, isCommonTooling, isConfigFileNamed, dependencySpans, packageName,
   readJson, safeReadText, safeReaddirNames, commandsReference,
   configuredByTopLevelKey, collectToolConfigFiles,
 } from './deps-shared.js';
@@ -229,11 +229,12 @@ export const unusedDependencyDetector: Detector = {
       if (dir && files.length === 0) return;
       const deps = packageDeps(pkg);
       if (deps.size === 0) return;
-      const text = safeReadText(join(ctx.rootDir, rel));
       const unusedRuntime = unusedInDir(dir, pkg, files, deps, rootPkg);
+      if (unusedRuntime.size === 0) return;
+      const spans = dependencySpans(safeReadText(join(ctx.rootDir, rel)));
       for (const name of deps.keys()) {
         if (!unusedRuntime.has(name)) continue;
-        const pos = keyLine(text, name);
+        const pos = spans.get(name);
         if (!pos) continue;
         findings.push({
           ruleId: this.id, category: 'dead-code', tier: 'structural', severity: 'warn', fixability: 'manual',
