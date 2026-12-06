@@ -1,4 +1,4 @@
-import type { Category, FileEntry, Finding, PluginFailure, ScoreBreakdown, Severity } from '../contracts.js';
+import type { Category, FileEntry, Finding, NotAnalyzed, PluginFailure, ScoreBreakdown, Severity } from '../contracts.js';
 
 const WEIGHT: Record<Severity, number> = {
   error: 4,
@@ -15,6 +15,8 @@ export interface ScoreOptions {
   strict?: boolean;
   /** Plugins that failed in this scan; any entry makes the result incomplete. */
   pluginFailures?: PluginFailure[];
+  notAnalyzed?: NotAnalyzed[];
+  deepFailure?: string;
 }
 
 /** Weight of the strict absolute penalty; scaled by sqrt(points) to stay sublinear. */
@@ -26,8 +28,11 @@ const STRICT_PENALTY_CAP = 45;
  * Computes a deterministic 0-100 codebase health score from findings and codebase size.
  */
 export function computeScore(files: FileEntry[], findings: Finding[], options: ScoreOptions = {}): ScoreBreakdown {
-  const totalFiles = files.length;
-  const totalLines = files.reduce((acc, f) => acc + f.lines.length, 0);
+  const notAnalyzed = options.notAnalyzed ?? [];
+  const skipped = new Set(notAnalyzed.map(({ source }) => source));
+  const analyzed = skipped.size > 0 ? files.filter(({ relPath }) => !skipped.has(relPath)) : files;
+  const totalFiles = analyzed.length;
+  const totalLines = analyzed.reduce((acc, f) => acc + f.lines.length, 0);
 
   const byCategory: Record<Category, number> = {
     css: 0,
@@ -62,11 +67,15 @@ export function computeScore(files: FileEntry[], findings: Finding[], options: S
   else if (score >= 45) grade = 'D';
 
   const failed = options.pluginFailures ?? [];
+  const incomplete = failed.length > 0 || notAnalyzed.length > 0 || options.deepFailure !== undefined;
 
   return {
     score,
-    grade: failed.length > 0 ? null : grade,
-    ...(failed.length > 0 ? { incomplete: true as const, pluginFailures: failed } : {}),
+    grade: incomplete ? null : grade,
+    ...(incomplete ? { incomplete: true as const } : {}),
+    ...(failed.length > 0 ? { pluginFailures: failed } : {}),
+    ...(notAnalyzed.length > 0 ? { notAnalyzed } : {}),
+    ...(options.deepFailure !== undefined ? { deepFailure: options.deepFailure } : {}),
     ...(options.strict
       ? { strict: true, absolutePenalty: Math.round(absolutePenalty * 10) / 10 }
       : {}),
