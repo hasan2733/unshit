@@ -226,7 +226,7 @@ function skipRunnerFlags(tokens: string[], start: number): number {
  * or `bunx`/`bun x`, or `yarn X`/`pnpm X`. `npm run X`, `npm X`, `pnpm run X`, `echo X` and
  * occurrences inside larger words or quoted strings-as-data do not count.
  */
-export function scriptInvokesCommand(value: string, command: string): boolean {
+export function scriptInvokesCommand(value: string, command: string, explicitBinOnly = false): boolean {
   for (const segment of value.split(SHELL_COMMAND_SPLIT_RE)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean).map(unquoteToken);
     let i = 0;
@@ -234,6 +234,9 @@ export function scriptInvokesCommand(value: string, command: string): boolean {
     while (i < tokens.length && (tokens[i] === 'cross-env' || ENV_ASSIGN_RE.test(tokens[i]!))) i++;
     if (i >= tokens.length) continue;
     const first = tokens[i]!;
+    const bin = /^(?:\.\.?\/)*node_modules\/\.bin\/([^/]+)$/.exec(first)?.[1];
+    if (bin === command) return true;
+    if (explicitBinOnly) continue;
     if (first === command) return true;
     if (!SCRIPT_RUNNER_WORDS.has(first)) continue;
     let j = i + 1;
@@ -268,6 +271,9 @@ export function commandsReference(
   // `webpack-cli` ships the `webpack` binary: a script that runs the `webpack`
   // command requires `webpack-cli`, even when the package name never appears.
   const provided = name === WEBPACK_CLI_PACKAGE ? [...bins, WEBPACK_COMMAND] : bins;
+  // An explicit bin path cannot be a runner alias for a same-named script.
+  if (commands.some((value) => value.includes('node_modules/.bin/')
+    && [...provided, name].some((bin) => scriptInvokesCommand(value, bin, true)))) return true;
   return provided.some((bin) => !Object.hasOwn(scripts, bin)
     // `dotenv -c -- biome check` runs `biome` after the wrapper's `--`.
     && commands.some((value) => value.split(/\s--\s/).some((part) => scriptInvokesCommand(part, bin))));
