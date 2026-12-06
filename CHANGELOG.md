@@ -5,10 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `css/design-drift` reads `<style>` and `<style scoped>` blocks in `.vue`, `.svelte` and `.astro` files when the new `scanComponentStyles` setting is on, reusing the tokens declared in `.css`/`.scss`. The setting is off by default, so existing findings, scores and exit codes do not change. ([#57](https://github.com/elbayoumi/unshit/issues/57))
+- `unshit standards [path]`: opt-in, experimental report of each benchmarked rule per language family as measured, advisory or not-assessed, with standard references and their match level. It changes no other command.
+- Rule cards (`src/standards/cards.ts`) with a test that checks rule names, fixtures and that no citation claims more than was verified.
+- Default-output parity gate (`benchmark/parity/run.mjs`) over all frozen cases for `scan`, `score` and `pin`.
+
 ### Fixed
-- A file the parser cannot handle, such as one nested thousands of levels deep, is reported as not analyzed and the rest of the project is still scanned, instead of aborting with a stack overflow.
-- `code/duplicate-block` no longer overflows the stack or grows quadratically when hundreds of files share the same block; past 12 files sharing a block, each file is paired with its neighbour only.
-- A plugin or cross-file rule that fails now marks the result incomplete: the score prints `INCOMPLETE, not graded` instead of a grade, and the command exits with 3 instead of 0.
+- A file the parser cannot handle, such as one nested thousands of levels deep, is reported as not analyzed and the rest of the project is still scanned, instead of aborting with a stack overflow. ([#44](https://github.com/elbayoumi/unshit/issues/44))
+- `code/duplicate-block` no longer overflows the stack or grows quadratically when hundreds of files share the same block; past 12 files sharing a block, each file is paired with its neighbour only. ([#45](https://github.com/elbayoumi/unshit/issues/45))
+- Dart architecture graphs no longer count import-like text inside comments or strings as an import, and no longer lose a real `import` that follows a raw string ending in a backslash.
+- The frozen benchmark runner scans each case without its `expected.json`; the label named the dependency under test and made `deps/unused-dependency` recall 0% on main.
+- `deps/unused-dependency` no longer flags: `@svgr/cli` and `@typescript/native-preview` run as `svgr` / `tsgo` without installed `node_modules`; binaries run by CI workflow or composite action steps (including `bun <bin>`); shared configs named in tool keys such as `"prettier"` in package.json; imports from code files in a tool's dot directory (`.tool/config.ts`); and `workbox-window` when a `virtual:pwa-register` module is imported.
+- `deps/unlisted-dependency` no longer flags `virtual:` modules, or Docusaurus virtual modules (`@theme/*`, `@docusaurus/Link` and others) inside a Docusaurus site.
+- `ts/unused-export` no longer flags the default export of a swizzled Docusaurus theme file (`src/theme/**`), or the exports of a Next.js `proxy` / `middleware` / `instrumentation` file that a Dockerfile copies into place.
+- Cached findings are no longer reused between files that have identical content but different paths, so cached and `--no-cache` scans agree. ([#40](https://github.com/elbayoumi/unshit/issues/40))
+- Running `unshit hook` no longer makes a later `scan` lose findings from rules the hook does not run. ([#41](https://github.com/elbayoumi/unshit/issues/41))
+- A failing plugin no longer produces a passing result. `scan`, `score`, `guard` and `pr` report it as incomplete and exit 3 (1 when findings already fail), no grade is given, and `pin` writes no baseline. ([#42](https://github.com/elbayoumi/unshit/issues/42))
 
 ## [0.12.0] - 2026-12-05
 

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { isAbsolute, relative, resolve } from 'node:path';
-import type { Category, DetectorTier, FileEntry, Finding, Fixability, PluginConfig, Severity, UnshitConfig } from '../contracts.js';
+import type { Category, DetectorTier, FileEntry, Finding, Fixability, PluginConfig, PluginFailure, Severity, UnshitConfig } from '../contracts.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
@@ -196,35 +196,28 @@ export async function runPlugin(
 }
 
 /**
- * Executes all configured `config.plugins[]` sequentially and collects valid findings.
+ * Executes all configured `config.plugins[]` sequentially, collecting valid findings
+ * and every plugin that failed, so callers cannot mistake a failure for a clean run.
  */
-export async function runPluginsDetailed(
-  rootDir: string,
-  config: UnshitConfig,
-  files: FileEntry[],
-): Promise<{ findings: Finding[]; errors: { plugin: string; error: string }[] }> {
-  const plugins = config.plugins;
-  const allFindings: Finding[] = [];
-  const errors: { plugin: string; error: string }[] = [];
-  if (!plugins || plugins.length === 0) return { findings: allFindings, errors };
-
-  const disabled = new Set(config.disabledRules);
-  for (const plugin of plugins) {
-    const res = await runPlugin(plugin, rootDir, files, disabled);
-    if (res.error) {
-      console.error(`[unshit plugin:${plugin.name}] ${res.error}`);
-      errors.push({ plugin: plugin.name, error: res.error });
-      continue;
-    }
-    allFindings.push(...res.findings);
-  }
-  return { findings: allFindings, errors };
-}
-
 export async function runPlugins(
   rootDir: string,
   config: UnshitConfig,
   files: FileEntry[],
-): Promise<Finding[]> {
-  return (await runPluginsDetailed(rootDir, config, files)).findings;
+): Promise<{ findings: Finding[]; failures: PluginFailure[] }> {
+  const failures: PluginFailure[] = [];
+  const plugins = config.plugins;
+  if (!plugins || plugins.length === 0) return { findings: [], failures };
+
+  const disabled = new Set(config.disabledRules);
+  const allFindings: Finding[] = [];
+  for (const plugin of plugins) {
+    const res = await runPlugin(plugin, rootDir, files, disabled);
+    if (res.error) {
+      console.error(`[unshit plugin:${plugin.name}] ${res.error}`);
+      failures.push({ plugin: plugin.name, error: res.error });
+      continue;
+    }
+    allFindings.push(...res.findings);
+  }
+  return { findings: allFindings, failures };
 }
