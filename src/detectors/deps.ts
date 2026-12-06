@@ -25,6 +25,11 @@ function addUnusedTypes(deps: Map<string, unknown>, unusedRuntime: Set<string>, 
   }
 }
 
+// Non-JavaScript source text is not evidence that a Node package is imported.
+function nodeUsageSource(file: FileEntry): boolean {
+  return !/\.(?:py|rs|dart)$/i.test(file.relPath);
+}
+
 export const unusedDependencyDetector: Detector = {
   id: 'deps/unused-dependency',
   category: 'dead-code',
@@ -66,6 +71,7 @@ export const unusedDependencyDetector: Detector = {
     const importedByDir = new Map<string, Set<string>>();
     for (const file of [...ctx.files, ...(ctx.usageSources ?? [])]) {
       const owner = ownerOf(file.relPath);
+      if (!nodeUsageSource(file)) continue;
       const names = importedByDir.get(owner) ?? new Set<string>();
       // `node:test` is the built-in module, never the `test` package.
       const specs = collectModuleSpecsFromContext({ ...ctx, files: [file] }).filter((spec) => !spec.text.startsWith('node:'));
@@ -169,7 +175,7 @@ export const unusedDependencyDetector: Detector = {
       const declared = new Set(deps.keys());
       const ownedDirs = (dir ? [dir] : ['', ...manifests.keys()]).map((d) => join(ctx.rootDir, d));
       const unusedRuntime = new Set<string>();
-      const otherFileTexts = files.filter((f) => !usageOnly.has(f) && !/(^|\/)package\.json$/.test(f.relPath)).map((f) => f.content);
+      const otherFileTexts = files.filter((f) => nodeUsageSource(f) && !usageOnly.has(f) && !/(^|\/)package\.json$/.test(f.relPath)).map((f) => f.content);
       const ownedManifests = (ctx.manifests ?? []).filter((m) => ownerOf(m) === dir && !/(^|\/)package\.json$/.test(m));
       const manifestTexts = ownedManifests.map((m) => safeReadText(join(ctx.rootDir, m)));
       const dotDirTexts = dotDirCodeTexts(pkgDirAbs);

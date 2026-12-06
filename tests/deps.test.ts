@@ -306,3 +306,17 @@ test('deps/unused-dependency spares packages referenced only by tailwind/postcss
     assert.deepEqual(findingsFor(scan, 'deps/unused-dependency').map((f) => f.evidence), ['left-pad']);
   });
 });
+
+test('deps/unused-dependency does not mistake Python text for Node package usage', async () => {
+  await withTempProject({
+    'package.json': JSON.stringify({
+      name: 'demo',
+      dependencies: { 'unused-example': '1.0.0', 'used-example': '1.0.0' },
+    }, null, 2),
+    'src/demo.py': 'example = """require("unused-example")"""\n',
+    'src/demo.js': 'import "used-example";\n',
+  }, async (dir) => {
+    const scan = await runScan(dir, { ...DEFAULT_CONFIG });
+    assert.deepEqual(findingsFor(scan, 'deps/unused-dependency').map((f) => f.evidence), ['unused-example']);
+  });
+});
