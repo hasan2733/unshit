@@ -132,10 +132,13 @@ export async function main(argv: string[]): Promise<number> {
   const { runScan } = await import('./core/scanner.js');
   const scan = await runScan(targetDir, config, [], { noCache, deep, onlyFiles, allowPlugins });
   const { computeScore } = await import('./core/scorer.js');
-  const score = computeScore(scan.files, scan.findings, { strict: strictScore });
+  const score = computeScore(scan.files, scan.findings, { strict: strictScore, incomplete: scan.failures.length > 0 });
 
   const handler = SCAN_HANDLERS[cmd]!;
-  const exitCode = await handler({ rest, targetDir, config, scan, score, format, guardScope });
+  for (const p of scan.notAnalyzed) console.error(`unshit: not analyzed ${p.source}: ${p.reason}`);
+  for (const p of scan.failures) console.error(`unshit: ${p.source} failed: ${p.reason}`);
+  let exitCode = await handler({ rest, targetDir, config, scan, score, format, guardScope });
+  if (exitCode === 0 && scan.failures.length > 0) exitCode = 3;
   if (format === 'human' && !noCache) {
     const { checkFeedbackPrompt, setAutoNotesEnabled, shouldSuggestEnableAutoNotes } = await import('./core/feedback.js');
     if (await shouldSuggestEnableAutoNotes(targetDir).catch(() => false)) {

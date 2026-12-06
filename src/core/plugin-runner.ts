@@ -198,23 +198,33 @@ export async function runPlugin(
 /**
  * Executes all configured `config.plugins[]` sequentially and collects valid findings.
  */
+export async function runPluginsDetailed(
+  rootDir: string,
+  config: UnshitConfig,
+  files: FileEntry[],
+): Promise<{ findings: Finding[]; errors: { plugin: string; error: string }[] }> {
+  const plugins = config.plugins;
+  const allFindings: Finding[] = [];
+  const errors: { plugin: string; error: string }[] = [];
+  if (!plugins || plugins.length === 0) return { findings: allFindings, errors };
+
+  const disabled = new Set(config.disabledRules);
+  for (const plugin of plugins) {
+    const res = await runPlugin(plugin, rootDir, files, disabled);
+    if (res.error) {
+      console.error(`[unshit plugin:${plugin.name}] ${res.error}`);
+      errors.push({ plugin: plugin.name, error: res.error });
+      continue;
+    }
+    allFindings.push(...res.findings);
+  }
+  return { findings: allFindings, errors };
+}
+
 export async function runPlugins(
   rootDir: string,
   config: UnshitConfig,
   files: FileEntry[],
 ): Promise<Finding[]> {
-  const plugins = config.plugins;
-  if (!plugins || plugins.length === 0) return [];
-
-  const disabled = new Set(config.disabledRules);
-  const allFindings: Finding[] = [];
-  for (const plugin of plugins) {
-    const res = await runPlugin(plugin, rootDir, files, disabled);
-    if (res.error) {
-      console.error(`[unshit plugin:${plugin.name}] ${res.error}`);
-      continue;
-    }
-    allFindings.push(...res.findings);
-  }
-  return allFindings;
+  return (await runPluginsDetailed(rootDir, config, files)).findings;
 }

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- A file the parser cannot handle, such as one nested thousands of levels deep, is reported as not analyzed and the rest of the project is still scanned, instead of aborting with a stack overflow.
+- `code/duplicate-block` no longer overflows the stack or grows quadratically when hundreds of files share the same block; past 12 files sharing a block, each file is paired with its neighbour only.
+- A plugin or cross-file rule that fails now marks the result incomplete: the score prints `INCOMPLETE, not graded` instead of a grade, and the command exits with 3 instead of 0.
+
 ## [0.12.0] - 2026-12-05
 
 ### Security

@@ -1,6 +1,10 @@
 import type { Finding, ScoreBreakdown } from '../contracts.js';
 import { VERSION } from '../version.js';
 
+function gradeText(score: ScoreBreakdown): string {
+  return score.incomplete ? 'INCOMPLETE, not graded' : `Grade ${score.grade}`;
+}
+
 export type OutputFormat = 'human' | 'json' | 'sarif' | 'markdown';
 
 export function formatScanOutput(
@@ -43,7 +47,7 @@ export function formatScanOutput(
 
   if (format === 'markdown') {
     const lines = [
-      `# unshit Report — Score: **${score.score}/100 (${score.grade})**`,
+      `# unshit Report — Score: **${score.score}/100 (${score.incomplete ? 'incomplete' : score.grade})**`,
       '',
       `Scanned **${score.totalFiles}** files (${score.totalLines} lines) · **${score.totalFindings}** findings`,
       '',
@@ -57,7 +61,7 @@ export function formatScanOutput(
   }
 
   const header = [
-    `unshit · Health Score: ${score.score}/100 (Grade ${score.grade})`,
+    `unshit · Health Score: ${score.score}/100 (${gradeText(score)})`,
     `Files: ${score.totalFiles} | Lines: ${score.totalLines} | Findings: ${score.totalFindings} (error:${score.bySeverity.error}, warn:${score.bySeverity.warn}, info:${score.bySeverity.info})`,
     '',
   ];

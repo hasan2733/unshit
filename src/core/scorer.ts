@@ -13,6 +13,8 @@ export interface ScoreOptions {
    * score of a project does not change when this option exists.
    */
   strict?: boolean;
+  /** Marks the result incomplete (a plugin or rule failed); reporters then print no grade. */
+  incomplete?: boolean;
 }
 
 /** Weight of the strict absolute penalty; scaled by sqrt(points) to stay sublinear. */
@@ -62,6 +64,7 @@ export function computeScore(files: FileEntry[], findings: Finding[], options: S
   return {
     score,
     grade,
+    ...(options.incomplete ? { incomplete: true } : {}),
     ...(options.strict
       ? { strict: true, absolutePenalty: Math.round(absolutePenalty * 10) / 10 }
       : {}),

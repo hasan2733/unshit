@@ -118,6 +118,8 @@ export interface Detector {
 export interface ScoreBreakdown {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  /** True when a plugin or rule failed, so the score does not describe the whole project. */
+  incomplete?: boolean;
   /** Present only for `score --strict`. */
   strict?: boolean;
   /** Points the strict absolute penalty removed, present only for `score --strict`. */

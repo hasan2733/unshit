@@ -12,6 +12,8 @@ interface CloneWindow {
 
 const LOGIC_DENSITY_MIN = 3;
 const SAME_FILE_LOGIC_MIN = 6;
+/** Above this many files sharing one block, files are paired with their neighbour only. */
+const FULL_PAIRING_MAX_FILES = 12;
 
 function mergeWindows(windows: CloneWindow[]): CloneWindow[] {
   const sorted = windows
@@ -95,7 +97,10 @@ function analyzeBucket(
   const fileNames = [...byFile.keys()].sort();
   if (fileNames.length < 2) return;
   for (let a = 0; a < fileNames.length; a++) {
-    for (let b = a + 1; b < fileNames.length; b++) {
+    // A block shared by many files (generated code, boilerplate) would otherwise pair every file
+    // with every other, which grows quadratically. Past the limit, pair each file with the next one.
+    const last = fileNames.length > FULL_PAIRING_MAX_FILES ? Math.min(a + 1, fileNames.length - 1) : fileNames.length - 1;
+    for (let b = a + 1; b <= last; b++) {
       const first = fileNames[a]!;
       const second = fileNames[b]!;
       const key = `${first}\u0000${second}`;
@@ -104,7 +109,9 @@ function analyzeBucket(
         entry = { first, second, windows: [] };
         pairs.set(key, entry);
       }
-      entry.windows.push(...byFile.get(first)!, ...byFile.get(second)!);
+      // A loop, not push(...list): spreading a very long list overflows the call stack.
+      for (const window of byFile.get(first)!) entry.windows.push(window);
+      for (const window of byFile.get(second)!) entry.windows.push(window);
     }
   }
 }
