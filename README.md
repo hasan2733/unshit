@@ -170,6 +170,7 @@ Scoring is density-based by default, so a large codebase dilutes its findings an
 
 | `css/contrast` | structural | `warn` | manual | Explicitly paired opaque CSS colors below WCAG AA |
 | `css/design-drift` | structural | `info` | `ai` | Hardcoded colors where design tokens exist; with `scanComponentStyles`, also inside `<style>` blocks of `.vue` / `.svelte` / `.astro` |
+| `css/undefined-token` | structural | `warn` | `manual` | `var(--token, fallback)` whose custom property is never defined, so the fallback always renders (skips `runtimeTokens`; reads component `<style>` blocks with `scanComponentStyles`) |
 | `ts/unused-type-export` | structural | `info` | `unsafe` | Exported types with zero cross-file references |
 | `structure/*` | structural | `error` / `warn` / `info` | `manual` | Cross-package and feature-boundary imports, feature cycles, junk drawers (see `src/detectors/structure.ts`) |
 | `db/query-in-loop` | structural | `warn` | `manual` | ORM queries (Prisma, TypeORM, Drizzle) executed inside loops |

@@ -1,6 +1,11 @@
 import type { Detector } from '../contracts.js';
 import { duplicateBlockDetector } from './clones.js';
-import { cssDesignDriftDetector, cssDuplicateSelectorDetector, cssNoImportantDetector } from './css.js';
+import {
+  cssDesignDriftDetector,
+  cssDuplicateSelectorDetector,
+  cssNoImportantDetector,
+  cssUndefinedTokenDetector,
+} from './css.js';
 import { cssContrastDetector } from './css-contrast.js';
 import { dbQueryInLoopDetector } from './db-query-in-loop.js';
 import { unusedExportDetector, unusedTypeExportDetector } from './dead-exports.js';
@@ -34,6 +39,7 @@ export const BUILTIN_DETECTORS: Detector[] = [
   cssDuplicateSelectorDetector,
   cssDesignDriftDetector,
   cssContrastDetector,
+  cssUndefinedTokenDetector,
   godFileDetector,
   duplicateBlockDetector,
   unusedExportDetector,
