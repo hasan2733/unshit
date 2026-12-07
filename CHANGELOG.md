@@ -5,8 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `unshit scan` filters: `--rule <id|family/>` (repeatable or comma-separated; `ts/` matches the whole family), `--severity error|warn|info`, and `--top <n>` (most severe first), so one rule cannot bury the rest. The score and totals still cover every finding, and the output says how many were hidden. `--fail-on` gates on what is shown.
+
+### Changed
+- `unshit fix --apply` no longer deletes files. Removing files that `ts/unused-file` reports is now opt-in with `--delete-files`, which refuses to run outside a git working tree. Without the flag, the unused files are listed in a note and left in place.
+- `i18n/no-inline-ternary` is now `warn` instead of `error`, so a rule that only matches Arabic-locale identifiers cannot fail a build by default. The README documents which rules are meant to gate a build (severity policy).
+
 ### Fixed
+- `unshit fix --help` (and `-h`, and `--help` on any command) prints help instead of running the command on the current directory. `unshit fix` rejects unknown options instead of ignoring them.
+- `react/god-file` skips declaration files (`.d.ts`, `.d.mts`, `.d.cts`), which are usually generated, the same way `ts/no-explicit-any` already does.
 - The PHP and shell plugins treat any failure to start `php`/`bash` (missing, not executable, timed out) as "unavailable" instead of reporting a syntax error on every file. Only an interpreter that ran and rejected the file reports a syntax error.
+
 
 ## [1.0.0] - 2026-12-07
 
