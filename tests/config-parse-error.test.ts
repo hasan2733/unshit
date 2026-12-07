@@ -27,7 +27,7 @@ test('cli: a malformed unshit.config.json names the config file and exits non-ze
 
     assert.notEqual(r.status, 0, r.stderr);
     assert.match(r.stderr, /unshit\.config\.json/, `expected the config path in the error, got: ${r.stderr}`);
-    assert.doesNotMatch(r.stderr, /\bat \S+:\d+:\d+\)?/, `expected no stack trace in the error, got: ${r.stderr}`);
+    assert.doesNotMatch(r.stderr, /^\s+at\s+/m, `expected no stack trace in the error, got: ${r.stderr}`);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
