@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- `slop/redundant-catch` on an empty `catch {}` is now `info` with fixability `manual` (it was `warn` / `ai`). Cleanup like `try { stream.destroy(); } catch {}` is idiomatic, and the fixer never touched these, so the finding promised a fix that was always skipped. A comment inside the block saying why it is safe still silences it. A catch that only rethrows is unchanged: `warn`, and `fix --apply` unwraps it.
+
 ## [1.1.0] - 2026-12-07
 
 ### Changed

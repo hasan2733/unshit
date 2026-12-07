@@ -765,73 +765,73 @@
     "eval/rc-callback": {
       "scan-json": {
         "exit": 0,
-        "sha256": "2ede7a5a453f0c2190dc9f4921757e8e566cebfd3b518c71faca376f47e06aad"
+        "sha256": "0b760a8a2ef270e5119e3317b6593899d1924e9e1f23a8e13ac702adc081d222"
       },
       "scan-human": {
         "exit": 0,
-        "sha256": "b9cb2cbb4de62a70a90a5c8a0392e1ed0b0549110f9cad9a2d4bfbee85018a36"
+        "sha256": "65865e3b0876bff19541adc52a14e4ba9f1a73595eba7897dd966326c651ef89"
       },
       "score": {
         "exit": 0,
-        "sha256": "ccf83a19cf62f7a5649314fbaa16865add9d798984f7ec81aec919a24e363f3d"
+        "sha256": "f68b0ed3e79f16c220c7f17059fab840a64ba56b56d95b4ebfbc46c32a017880"
       },
       "pin": {
         "exit": 0,
-        "sha256": "9a48fd0aa82b637cdda06a438cde7bf2cf6b1da44e1639145af91ed6de04b4e9"
+        "sha256": "b54a40d83765e9dcde6028f384b47420f2bb0c14ed4dd54a5a34e8fb489d79ba"
       }
     },
     "eval/rc-class-method": {
       "scan-json": {
         "exit": 0,
-        "sha256": "4fc84162f072ca6632277a05904a2a69a24ef7b64da35608d5509b367f52d8f6"
+        "sha256": "0791d387f84eef2a3044d47dbfdb55b5a3c9b69a83bcb17cb670325fc77080f6"
       },
       "scan-human": {
         "exit": 0,
-        "sha256": "7246c6fdd3b937a18eebd1b1e4bf229e59a5af06d97a9a6c344041936ba2201d"
+        "sha256": "e40cd736c9afd919371fd046e5aa96358a354da0cf5ae2d7ef1c9d768c5aa462"
       },
       "score": {
         "exit": 0,
-        "sha256": "442a487079c0206f8eec6bb569455945e8862c051ac5147b74b78116303b484e"
+        "sha256": "973219bc642026124da7f9cd9929517a2eeb82801f3e14ab5f2c14ad8f5080c5"
       },
       "pin": {
         "exit": 0,
-        "sha256": "e548f1cdb9e6f3587fb48d3490088fe29cc783595a96fbf9ef43aa51f616a976"
+        "sha256": "531ef2e30eaa453a057e192b278adc9ce4dc705ab91136de65bd8a83e175b190"
       }
     },
     "eval/rc-empty-catch": {
       "scan-json": {
         "exit": 0,
-        "sha256": "6a39d8cdedb181dbb307e0c283771f2d68a09226e3c80a81f202aae3e831eda4"
+        "sha256": "afbe8e257c72a0d075cd826f8500b9d536f2c19eac67d321e17aa52ac0ab3e70"
       },
       "scan-human": {
         "exit": 0,
-        "sha256": "687be5f074cf6d616758ef406295e1f69c5730101a5dfa06b9a6e4e2e429c989"
+        "sha256": "20553a37a14a6891078e74af3583780a5f68350539c7651398a81855cf9d862e"
       },
       "score": {
         "exit": 0,
-        "sha256": "ccf83a19cf62f7a5649314fbaa16865add9d798984f7ec81aec919a24e363f3d"
+        "sha256": "f68b0ed3e79f16c220c7f17059fab840a64ba56b56d95b4ebfbc46c32a017880"
       },
       "pin": {
         "exit": 0,
-        "sha256": "70869a750c9ef7eadbb336abb484cf98a5182a6b22cdfc18f7a88e69536efff5"
+        "sha256": "19eb0ddb158c3703014ac2084dcad6c2f2350fe55f976fc2a3359959f9423d81"
       }
     },
     "eval/rc-nested-two": {
       "scan-json": {
         "exit": 0,
-        "sha256": "1c2948d1b9fbe626da77c62d06df6f9a006acf58006fe6fcd3d74d2ae9bb74bb"
+        "sha256": "db6da217938ecc6a68ac0f7d30e26a991f31c6decd20b35ca0c2bbec8a8bac05"
       },
       "scan-human": {
         "exit": 0,
-        "sha256": "6e51d00be655f6fd627ce333503e1ccc617299ccd7049bf6984a17411a23fc75"
+        "sha256": "273956d3d62b802bba80322e0df69ee70713ccce5bbf7b0ac166804d6a1237ab"
       },
       "score": {
         "exit": 0,
-        "sha256": "10b6e7a02d5d9db4d89c2ab7d6f46078e4b1699434634374c149b5c488a2b99e"
+        "sha256": "4f5b7e8d050071d1c1226734a4fb96ef8d314b3af500b5c35bab0b88b60f8947"
       },
       "pin": {
         "exit": 0,
-        "sha256": "bd53526d5e6e32e478eac56ef1252bf6825e5116fed2e1006efcddcb38b1d985"
+        "sha256": "eda95765e8fe35689aea3f659cb7e8bbf21016039f9a9cc19c995957f531afd2"
       }
     },
     "eval/rc-rethrow": {
@@ -2925,19 +2925,19 @@
     "holdout/rc-empty-multiline": {
       "scan-json": {
         "exit": 0,
-        "sha256": "cb4b46ee3186b0068b756c8d6f9477adb32405edc8c8bb74b24c2b000997c9d0"
+        "sha256": "a0f12fc845bd6fedfe30656d7c8f5223204e64654ce7986821d41cfa7caa0c19"
       },
       "scan-human": {
         "exit": 0,
-        "sha256": "83d3f01bcce087815d9f71f2c7e74968908a05534e4f3b8fce66b33684fe8458"
+        "sha256": "12747265bc734d923427865a3cf603b1e81a879c83bec194e60805af6044eb97"
       },
       "score": {
         "exit": 0,
-        "sha256": "ccf83a19cf62f7a5649314fbaa16865add9d798984f7ec81aec919a24e363f3d"
+        "sha256": "f68b0ed3e79f16c220c7f17059fab840a64ba56b56d95b4ebfbc46c32a017880"
       },
       "pin": {
         "exit": 0,
-        "sha256": "dd397180aa0080ccc4d3345165730c7d903d70a9b7400f4f1685f04ed170259a"
+        "sha256": "89b6abab11484960102e8620d42604ce9e9946e3e723e799c42645176bbef172"
       }
     },
     "holdout/rc-generic-function": {

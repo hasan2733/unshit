@@ -228,12 +228,15 @@ function checkCatch(file: FileEntry, sf: TS.SourceFile, node: TS.Node, out: Find
       ruleId: 'slop/redundant-catch',
       category: 'slop',
       tier: 'structural',
-      severity: 'warn',
-      fixability: 'ai',
+      // Best-effort cleanup (`try { stream.destroy(); } catch {}`) is idiomatic and the fixer only
+      // unwraps rethrow-only catches, so an empty catch is advisory and manual. A comment in the
+      // block (the reason) silences it.
+      severity: 'info',
+      fixability: 'manual',
       confidence: 0.9,
       file: file.relPath,
       span: spanOf(sf, node),
-      message: 'Empty catch block silently swallows errors without explanation.',
+      message: 'Empty catch block silently swallows errors without explanation. Add a comment saying why that is safe.',
       evidence: snippet(sf, node),
     });
     return;
