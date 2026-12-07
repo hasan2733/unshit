@@ -283,11 +283,14 @@ Create `unshit.config.json` in your project root to customize thresholds, exclud
   "complexityMax": 25,
   "cloneMinTokens": 80,
   "scanComponentStyles": false,
+  "runtimeTokens": ["--brand", "--surface"],
   "aiRunner": "opencode",
   "aiModel": "opencode/big-pickle",
   "verifyCommand": "npm run typecheck && npm test"
 }
 ```
+
+`runtimeTokens` lists the custom properties your own stylesheets never define because they are set at runtime — a theme stored in a database or injected by a server-side theme — so `css/undefined-token` never reports them (entries work with or without the leading `--`).
 
 ---
 
