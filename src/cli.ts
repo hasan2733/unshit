@@ -43,7 +43,7 @@ function printHelp(): number {
     'unshit <command> [path] [options]',
     '',
     'Commands:',
-    '  scan [path]    Read-only AST/CSS/clone/slop scan (--format human|json|sarif|markdown, --fail-on error|warn|info, --deep, --no-cache, --allow-plugins)',
+    '  scan [path]    Read-only AST/CSS/clone/slop scan (--format human|json|sarif|markdown, --fail-on error|warn|info, --rule <id|family/>[,..], --severity error|warn|info[,..], --top <n> (most severe first), --deep, --no-cache, --allow-plugins)',
     '  score [path]   Compute 0-100 codebase health score (--strict for an absolute finding penalty, --no-cache)',
     '  hotspots [path] Rank files by churn and finding density (--since 90.days, --top 10, --json, --no-cache)',
     '  structure [path] Diagnose project directory/module health (archetype, layout, cycles, boundary leaks, verdict, --fail-on error|warn|info, --no-cache)',
@@ -84,6 +84,15 @@ export async function main(argv: string[]): Promise<number> {
     const threshold = getOpt(rest, '--fail-on');
     if (threshold !== 'error' && threshold !== 'warn' && threshold !== 'info') {
       console.error('Invalid --fail-on: expected error|warn|info.');
+      return 2;
+    }
+  }
+
+  if (cmd === 'scan') {
+    try {
+      (await import('./cli/scan.js')).parseScanFilter(rest);
+    } catch (err) {
+      console.error(`unshit scan: ${err instanceof Error ? err.message : String(err)}`);
       return 2;
     }
   }

@@ -16,11 +16,13 @@ export function formatScanOutput(
   findings: Finding[],
   score: ScoreBreakdown,
   format: OutputFormat,
+  /** Set when `findings` is a filtered view of `total` findings; the score still covers all of them. */
+  filtered?: { total: number },
 ): string {
   const reason = scanIncompleteReason(score);
 
   if (format === 'json') {
-    return JSON.stringify({ score, findings }, null, 2);
+    return JSON.stringify({ score, findings, ...(filtered ? { filter: { total: filtered.total, shown: findings.length } } : {}) }, null, 2);
   }
 
   if (format === 'sarif') {
@@ -81,7 +83,7 @@ export function formatScanOutput(
         ? `# unshit Report — **INCOMPLETE** (${reason}) — partial score ${score.score}/100, no grade`
         : `# unshit Report — Score: **${score.score}/100 (${score.grade})**`,
       '',
-      `Scanned **${score.totalFiles}** files (${score.totalLines} lines) · **${score.totalFindings}** findings`,
+      `Scanned **${score.totalFiles}** files (${score.totalLines} lines) · **${score.totalFindings}** findings${filtered ? ` · showing ${findings.length} after filters` : ''}`,
       '',
       '| Severity | Rule | Location | Message |',
       '|---|---|---|---|',
@@ -97,6 +99,7 @@ export function formatScanOutput(
       ? `unshit · INCOMPLETE (${reason}) — partial score ${score.score}/100, no grade`
       : `unshit · Health Score: ${score.score}/100 (Grade ${score.grade})`,
     `Files: ${score.totalFiles} | Lines: ${score.totalLines} | Findings: ${score.totalFindings} (error:${score.bySeverity.error}, warn:${score.bySeverity.warn}, info:${score.bySeverity.info})`,
+    ...(filtered ? [`Filtered: showing ${findings.length} of ${filtered.total} findings (score and counts above cover all findings)`] : []),
     '',
   ];
   const rows = findings.slice(0, 60).map(

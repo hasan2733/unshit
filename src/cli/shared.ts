@@ -48,7 +48,7 @@ export function getOpt(args: string[], name: string): string | undefined {
 export function getTargetPath(args: string[]): string {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
-    if (a === '--format' || a === '--runner' || a === '--model' || a === '--fail-on' || a === '--base' || a === '--since' || a === '--top' || a === '--concurrency' || a === '--max-files' || a === '--max-diff-lines' || a === '--kind' || a === '--file') {
+    if (a === '--format' || a === '--runner' || a === '--model' || a === '--fail-on' || a === '--base' || a === '--since' || a === '--top' || a === '--rule' || a === '--severity' || a === '--concurrency' || a === '--max-files' || a === '--max-diff-lines' || a === '--kind' || a === '--file') {
       i += 1;
       continue;
     }
