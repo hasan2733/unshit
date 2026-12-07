@@ -74,7 +74,7 @@ test('keeps an export that another file imports then re-exports through a local 
 test('counts imports from .vue, .svelte and .astro files', async () => {
   const files: Files = {
     'package.json': JSON.stringify({ name: 'app', private: true, dependencies: { dayjs: '1.0.0' } }),
-    'src/main.ts': "import App from './App.vue';\nconsole.log(App);\n",
+    'src/main.ts': "import App from './App.vue';\nimport Widget from './Widget.svelte';\nconsole.log(App, Widget);\n",
     'src/App.vue': [
       '<template><div>{{ icons.bell }}</div></template>',
       '<script setup lang="ts">',

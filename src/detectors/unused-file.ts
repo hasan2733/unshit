@@ -12,8 +12,11 @@ import { collectPathLiteralRefTargets, resolveExactRef } from './path-literals.j
 import { collectIndirectRefTargets } from './unused-file-refs.js';
 import { basenameOf, directoryOf as posixDirname } from '../core/project-paths.js';
 import { standaloneFiles } from './standalone-files.js';
+import { componentMayBeLoadedIndirectly } from './unused-component-guard.js';
 
 const TS_LIKE = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
+
+const COMPONENT_LIKE = new Set(['.vue', '.svelte', '.astro']);
 
 const SCRIPT_TOKEN_SPLIT_RE = /[\s"'`]+/;
 
@@ -213,15 +216,21 @@ export const unusedFileDetector: Detector = {
       || scriptRefs.has(rel) || configRefs.has(rel) || pathLitRefs.has(rel);
     const indirect = collectIndirectRefTargets(ctx, isReferenced);
     const findings: Finding[] = [];
+    const componentCandidates = ctx.files.filter((f) => COMPONENT_LIKE.has(f.ext)
+      && !isReferenced(f.relPath) && !indirect.has(f.relPath));
+    const loadedIndirectly = componentMayBeLoadedIndirectly(ctx, componentCandidates);
     for (const file of ctx.files) {
-      if (!TS_LIKE.has(file.ext) || isDeclarationFile(file.relPath)) continue;
+      const isComponent = COMPONENT_LIKE.has(file.ext);
+      if (!isComponent && !TS_LIKE.has(file.ext)) continue;
+      if (isDeclarationFile(file.relPath)) continue;
       if (isReferenced(file.relPath) || indirect.has(file.relPath)) continue;
+      if (isComponent && loadedIndirectly(file.relPath)) continue;
       findings.push({
         ruleId: this.id,
         category: 'dead-code',
         tier: 'structural',
         severity: 'warn',
-        fixability: 'ai',
+        fixability: isComponent ? 'manual' : 'ai',
         confidence: 0.8,
         file: file.relPath,
         span: { line: 1, column: 1 },

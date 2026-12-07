@@ -112,12 +112,26 @@ for (const [label, componentConfig] of [
       assert.equal(await read(keep), files[keep], `${keep} must remain untouched`);
     }
 
-    // Components must never be reported themselves.
+    // A component that something imports is never reported. An orphan component is reported
+    // (issue #37) but never deleted: the fixer leaves every component file in place.
     assert.equal(
-      reported.filter((r) => /\.(?:vue|svelte|astro)\b/.test(r)).length,
+      reported.filter((r) => /(?:src\/Root\.vue|src\/Landing\.astro)\b/.test(r)).length,
       0,
-      `components must not be reported: ${reported.join('\n')}`,
+      `imported components must not be reported: ${reported.join('\n')}`,
     );
+    if (scan.config.include.includes('.vue')) {
+      assert.ok(
+        reported.some((r) => /^ts\/unused-file src\/Badge\.svelte/.test(r)),
+        `the orphan component must be reported: ${reported.join('\n')}`,
+      );
+    } else {
+      // Components left out of `include` are usage-only sources: nothing about them is reported.
+      assert.equal(
+        reported.filter((r) => /\.(?:vue|svelte|astro)\b/.test(r)).length,
+        0,
+        `usage-only components must not be reported: ${reported.join('\n')}`,
+      );
+    }
 
     // Import graph records incoming usage from usageSources without putting them in graph.nodes.
     const graph = buildImportGraph({
@@ -144,7 +158,7 @@ for (const [label, componentConfig] of [
 test('components included in config.include count imports and are never reported or modified', async () => {
   const files: Files = {
     'package.json': JSON.stringify({ name: 'included-components', private: true }),
-    'src/main.ts': "import View from './View.astro';\nconsole.log(View);\n",
+    'src/main.ts': "import View from './View.astro';\nimport Panel from './Panel.vue';\nconsole.log(View, Panel);\n",
     'src/View.astro': [
       '---',
       "import { bannerText } from './banner';",

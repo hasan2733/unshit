@@ -16,6 +16,8 @@ import { sourceFilesOf } from '../source-files.js';
 
 const RULE = 'ts/unused-file';
 
+const COMPONENT_EXTS = new Set(['.vue', '.svelte', '.astro']);
+
 export function isUnusedFileRule(ruleId: string): boolean {
   return ruleId === RULE;
 }
@@ -224,6 +226,9 @@ function liveFileReason(
   refs: Set<string>,
   dirtyFiles: Set<string>,
 ): string | null {
+  // A component is reported when nothing imports it, but deleting a .vue/.svelte/.astro file
+  // is a judgement call (routing conventions, dynamic loaders) and stays manual.
+  if (COMPONENT_EXTS.has(file.ext)) return 'component file: reported, but never deleted by the fixer';
   if (entries.has(file.relPath)) return 'entry point, config, script or test file';
   if (standalone.has(file.relPath)) return 'runs without an import (shebang script or public/ asset)';
   if (PROTECTED_PATH_RE.test(file.relPath)) return 'protected path (config, test, docs or script directory)';
