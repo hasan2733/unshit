@@ -46,7 +46,9 @@ async function checkPhpSyntax(absPath, relPath) {
     await execFileAsync('php', ['-l', absPath], { timeout: 5000 });
     return null;
   } catch (err) {
-    if (err && err.code === 'ENOENT') return null;
+    // php could not run at all (missing, not executable, killed by the timeout): that says nothing
+    // about the file. Only a php that ran and exited non-zero reports a syntax error.
+    if (err && (typeof err.code === 'string' || err.killed)) return null;
     const output = [err?.stderr, err?.stdout, err?.message].filter(Boolean).join('\\n').trim() || 'PHP syntax error';
     const lineMatch = /on line (\\d+)/i.exec(output);
     const line = lineMatch ? Math.max(1, Number(lineMatch[1])) : 1;

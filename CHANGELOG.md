@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- The PHP and shell plugins treat any failure to start `php`/`bash` (missing, not executable, timed out) as "unavailable" instead of reporting a syntax error on every file. Only an interpreter that ran and rejected the file reports a syntax error.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

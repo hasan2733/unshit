@@ -34,7 +34,8 @@ async function checkShellSyntax(absPath, relPath) {
     await execFileAsync('bash', ['-n', absPath], { timeout: 5000 });
     return null;
   } catch (err) {
-    if (err && err.code === 'ENOENT') return null;
+    // bash could not run at all (missing, not executable, timed out): not a syntax error in the file.
+    if (err && (typeof err.code === 'string' || err.killed)) return null;
     const output = String(err?.stderr || err?.stdout || err?.message || 'Shell syntax error').trim();
     const lineMatch = /line (\\d+)/i.exec(output);
     const line = lineMatch ? Math.max(1, Number(lineMatch[1])) : 1;
