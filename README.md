@@ -100,8 +100,14 @@ npx unshit guard .
 # Preview deterministic patches without touching disk
 npx unshit fix .
 
-# Apply deterministic safe patches (e.g. catch (err: any) -> catch (err: unknown))
+# Apply deterministic safe patches in place (e.g. catch (err: any) -> catch (err: unknown)).
+# This never deletes a file.
 npx unshit fix . --apply
+
+# Also delete files unshit reports as unused (ts/unused-file). Deletion is opt-in,
+# needs a git working tree so you can restore with `git checkout`, and skips files
+# with uncommitted changes. Run it without --apply first to see the list.
+npx unshit fix . --apply --delete-files
 
 # Optional: run gated AI fixes per file (OpenCode or Claude) with automatic snapshot rollback on verify failure
 npx unshit fix . --apply --ai --runner opencode --model opencode/big-pickle
@@ -140,7 +146,7 @@ Scoring is density-based by default, so a large codebase dilutes its findings an
 | `unshit pin [path]` | Write `unshit.baseline.json` snapshot | — |
 | `unshit guard [path]` | Compare current scan against `unshit.baseline.json` | `--changed` (diff-only PR mode), `--lines` (changed lines only), `--base <ref>` |
 | `unshit pr [path]` | PR review: report only findings introduced on branch changes vs base, with fix suggestions | `--base <ref>`, `--format human\|markdown\|json` |
-| `unshit fix [path]` | Preview or apply deterministic + gated AI fixes | `--apply`, `--ai`, `--swarm`, `--abort`, `--runner opencode\|claude` (`--swarm` needs `--allow-verify` before running a configured `verifyCommand`) |
+| `unshit fix [path]` | Preview or apply deterministic + gated AI fixes | `--apply` (edits only), `--delete-files` (also removes unused files, git repos only), `--ai`, `--swarm`, `--abort`, `--runner opencode\|claude` (`--swarm` needs `--allow-verify` before running a configured `verifyCommand`) |
 | `unshit hook [file]` | **Live AI Guardrail Hook** — blocks AI slop in real time (exits `2`) | `--stdin` (Claude Code `PreToolUse` JSON), `--record-activity` |
 | `unshit mcp` | Start stdio MCP server (`unshit_scan`, `unshit_score`, `unshit_guard`, `unshit_check_patch`, `unshit_explain_architecture`, `unshit_fix_preview`) | — |
 | `unshit note <rule> "text"` / `unshit notes` | Record local false-positive / improvement / scope-gap notes in `.unshit/feedback.jsonl`, then print a backlog grouped by rule | `--kind`, `--file`, `--json` |

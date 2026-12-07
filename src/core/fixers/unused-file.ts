@@ -166,6 +166,16 @@ function referencedFiles(scan: ScanResult): Set<string> {
   return refs;
 }
 
+/** True when `rootDir` is inside a git working tree. */
+export async function isGitWorkTree(rootDir: string): Promise<boolean> {
+  try {
+    const { stdout } = await gitReadOnly(rootDir, ['rev-parse', '--is-inside-work-tree']);
+    return stdout.trim() === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Repo-root-relative paths with any uncommitted change (staged, unstaged or
  * untracked). Returns an empty set outside a git repository, and `null` when

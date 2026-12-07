@@ -46,7 +46,7 @@ async function runFixCommand(scan: ScanResult, rest: string[], apply: boolean, a
   const { runFix } = await import('../core/fixer.js');
   let summary;
   try {
-    summary = await runFix(scan, { apply, ai, allowVerify });
+    summary = await runFix(scan, { apply, ai, allowVerify, deleteFiles: getFlag(rest, '--delete-files') });
   } catch (err) {
     console.error(`unshit fix: ${errorMessage(err)}`);
     return 2;
@@ -54,7 +54,7 @@ async function runFixCommand(scan: ScanResult, rest: string[], apply: boolean, a
   if (summary.dryRun) {
     if (summary.diff) process.stdout.write(summary.diff);
     for (const file of summary.deletions) {
-      console.log(`  DELETE ${file} — would be removed by --apply`);
+      console.log(`  DELETE ${file} — would be removed by --apply --delete-files`);
     }
   }
   for (const skip of summary.skipped) {

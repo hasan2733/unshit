@@ -29,7 +29,7 @@ async function withFixed(
     }
     const scan = await runScan(dir, config, [], { noCache: true });
     const reported = scan.findings.map((f) => `${f.ruleId} ${f.file} ${/`([^`]+)`/.exec(f.message)?.[1] ?? ''}`);
-    await runFix(scan, { apply: true, ai: false });
+    await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     await fn({
       dir,
       scan,

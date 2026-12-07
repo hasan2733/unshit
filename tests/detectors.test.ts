@@ -90,7 +90,7 @@ test('dry-run does not mutate, and --apply fixes catch(err: any) deterministical
     },
     async (dir) => {
       const scan = await runScan(dir, { ...DEFAULT_CONFIG });
-      const dry = await runFix(scan, { apply: false, ai: false });
+      const dry = await runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
       assert.equal(dry.dryRun, true);
       assert.equal(dry.appliedCount, 0);
       assert.deepEqual(
@@ -98,7 +98,7 @@ test('dry-run does not mutate, and --apply fixes catch(err: any) deterministical
         ['ts/no-explicit-any', 'ts/unused-export'],
       );
 
-      const applied = await runFix(scan, { apply: true, ai: false });
+      const applied = await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
       assert.equal(applied.dryRun, false);
       // The file becomes unused once its export is removed, so it is deleted
       // in the same converged run.
@@ -115,7 +115,7 @@ test('slop/redundant-catch unwraps try/catch that only rethrows when no finally 
     },
     async (dir) => {
       const scan = await runScan(dir, { ...DEFAULT_CONFIG });
-      const applied = await runFix(scan, { apply: true, ai: false });
+      const applied = await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
       assert.equal(applied.appliedCount, 2); // redundant catch + unused export
       // The file becomes unused once its export is removed, so it is deleted
       // in the same converged run.

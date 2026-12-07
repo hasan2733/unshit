@@ -27,7 +27,7 @@ async function withProject<T>(files: Record<string, string>, run: (dir: string) 
 async function assertOnlyUnused(files: Record<string, string>, expected: string[]): Promise<void> {
   await withProject(files, async (dir) => {
     const scan = await runScan(dir, DEFAULT_CONFIG);
-    const fix = await runFix(scan, { apply: false, ai: false });
+    const fix = await runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.deepEqual(scan.findings.filter((f) => f.ruleId === 'ts/unused-file').map((f) => f.file).sort(), expected);
     assert.deepEqual([...fix.deletions].sort(), expected);
   });

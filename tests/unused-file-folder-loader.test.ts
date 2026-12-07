@@ -15,7 +15,7 @@ async function scanProject(files: Record<string, string>) {
       await writeFile(join(dir, name), content, 'utf8');
     }
     const scan = await runScan(dir, DEFAULT_CONFIG);
-    const fix = await runFix(scan, { apply: false, ai: false });
+    const fix = await runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     return {
       unused: scan.findings.filter((f) => f.ruleId === 'ts/unused-file').map((f) => f.file).sort(),
       deletions: [...fix.deletions].sort(),

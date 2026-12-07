@@ -23,7 +23,7 @@ async function withTempProject(files: Record<string, string>, fn: (dir: string) 
 
 async function fix(dir: string, apply: boolean) {
   const scan = await runScan(dir, DEFAULT_CONFIG);
-  return runFix(scan, { apply, ai: false });
+  return runFix(scan, { apply, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 }
 
 test('fix --apply converges: a single run removes a cascading unused export and file, second run is a no-op', async () => {

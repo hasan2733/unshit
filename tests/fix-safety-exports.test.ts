@@ -16,7 +16,7 @@ async function fixed(files: Files): Promise<{ read: (name: string) => Promise<st
     await writeFile(join(dir, name), content);
   }
   const scan = await runScan(dir, DEFAULT_CONFIG);
-  const result = await runFix(scan, { apply: true, ai: false });
+  const result = await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
   return {
     read: (name) => readFile(join(dir, name), 'utf8').catch(() => null),
     reported: scan.findings.map((f) => `${f.ruleId} ${f.file} ${f.message}`),
@@ -280,9 +280,9 @@ test('files a symlink in the project leads to are neither deleted nor un-exporte
     }
     await symlink(join(dir, 'store', 'a.ts'), join(dir, 'src/a.ts'));
     await symlink(join('..', 'store', 'lib'), join(dir, 'src/lib'), 'junction');
-    const preview = await runFix(await runScan(dir, DEFAULT_CONFIG), { apply: false, ai: false });
+    const preview = await runFix(await runScan(dir, DEFAULT_CONFIG), { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.deepEqual(preview.deletions, ['src/dead.ts']);
-    await runFix(await runScan(dir, DEFAULT_CONFIG), { apply: true, ai: false });
+    await runFix(await runScan(dir, DEFAULT_CONFIG), { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.equal(await readFile(join(dir, 'store/a.ts'), 'utf8'), linkedFile);
     assert.equal(await readFile(join(dir, 'store/lib/c.ts'), 'utf8'), linkedDir);
     await assert.rejects(readFile(join(dir, 'src/dead.ts'), 'utf8'));

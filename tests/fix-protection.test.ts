@@ -24,7 +24,7 @@ async function withTempProject(files: Record<string, string>, fn: (dir: string) 
 
 async function fix(dir: string, apply: boolean) {
   const scan = await runScan(dir, DEFAULT_CONFIG);
-  return runFix(scan, { apply, ai: false });
+  return runFix(scan, { apply, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 }
 
 const exists = (path: string): Promise<boolean> => stat(path).then(() => true, () => false);

@@ -49,7 +49,7 @@ test('fix --apply keeps standalone scripts that look intentional', async () => {
     'lib/orphan.ts': lib,
   }, async (dir) => {
     const scan = await runScan(dir, DEFAULT_CONFIG);
-    const fix = await runFix(scan, { apply: false, ai: false });
+    const fix = await runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.deepEqual([...fix.deletions].sort(), ['lib/orphan.ts']);
   });
 });

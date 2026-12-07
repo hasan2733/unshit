@@ -27,7 +27,7 @@ async function withTempProject(
 
 async function fix(dir: string, apply: boolean) {
   const scan = await runScan(dir, DEFAULT_CONFIG);
-  return runFix(scan, { apply, ai: false });
+  return runFix(scan, { apply, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 }
 
 // The orphan has no exports so only ts/unused-file (not ts/unused-export) applies.
@@ -91,7 +91,7 @@ test('a stale finding for a file imported dynamically after the scan is skipped'
       'utf8',
     );
     const fresh = await runScan(dir, DEFAULT_CONFIG);
-    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false });
+    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 
     assert.equal(summary.deletedCount, 0);
     assert.equal(summary.deletions.length, 0);
@@ -111,7 +111,7 @@ test('a stale finding for a file referenced by a package.json script is skipped'
       scripts: { start: 'node src/orphan.ts' },
     }, null, 2), 'utf8');
     const fresh = await runScan(dir, DEFAULT_CONFIG);
-    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false });
+    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 
     assert.equal(summary.deletedCount, 0);
     assert.ok(summary.skipped.some((s) => /entry point/.test(s.reason)));
@@ -152,7 +152,7 @@ test('config, test and script files are protected even when a stale finding targ
       await writeFile(join(dir, name), 'export const x = 1;\n', 'utf8');
     }
     const fresh = await runScan(dir, DEFAULT_CONFIG);
-    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false });
+    const summary = await runFix({ ...fresh, findings: flagged }, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 
     assert.deepEqual(summary.deletions, ['src/orphan.ts']);
     assert.equal(summary.deletedCount, 1);

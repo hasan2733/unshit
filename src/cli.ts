@@ -35,6 +35,9 @@ const SCAN_HANDLERS: Record<string, ScanHandler> = {
   standards: async (ctx) => (await import('./cli/standards.js')).runStandardsCommand(ctx),
 };
 
+const FIX_FLAGS = new Set(['--apply', '--delete-files', '--ai', '--swarm', '--allow-verify', '--abort', '--no-cache', '--allow-plugins', '--json']);
+const FIX_VALUE_FLAGS = new Set(['--runner', '--model', '--concurrency', '--max-files', '--max-diff-lines', '--format']);
+
 const VALID_COMMANDS = new Set([...Object.keys(EARLY_HANDLERS), ...Object.keys(SCAN_HANDLERS)]);
 const VALID_FORMATS = new Set<OutputFormat>(['human', 'json', 'sarif', 'markdown']);
 
@@ -51,7 +54,7 @@ function printHelp(): number {
     '  guard [path]   Fail CI/pre-commit on regressions (--changed [--base <ref>] for diff-only PRs, --lines for changed-line scope, --fast to scan only the changed files and skip cross-file rules, --no-cache)',
     '  pr [path]      PR review: report findings introduced on branch changes vs base (--base <ref>, --format human|markdown|json)',
     '  standards [path] Experimental: per-language rule status (measured, advisory, not-assessed) with standard references (--format human|json)',
-    '  fix [path]     Dry-run by default; pass --apply for deterministic fixes (+ --ai for OpenCode/Claude; --swarm for parallel worktree AI fixer; --swarm --allow-verify to permit configured verifyCommand; --abort to clean stale worktrees, --no-cache)',
+    '  fix [path]     Dry-run by default; --apply edits files in place (never deletes files); --delete-files also removes unused files, git repos only (+ --ai for OpenCode/Claude; --swarm for parallel worktree AI fixer; --swarm --allow-verify to permit configured verifyCommand; --abort to clean stale worktrees, --no-cache)',
     '  init [path]    Bootstrap config, baseline, and Claude Code PreToolUse hook (--force to overwrite, --auto to detect & validate unconfigured extensions, --no-hook to skip hook install)',
     '  hook [file]    Live AI Guardrail Hook (--stdin for Claude Code PreToolUse, exits 2 on slop, --no-cache, --record-activity, --allow-plugins)',
     '  note <rule> "text"  Record a local false-positive / improvement / scope-gap note (--kind, --file) in .unshit/feedback.jsonl',
@@ -76,6 +79,15 @@ export async function main(argv: string[]): Promise<number> {
   if (strictScore && cmd !== 'score') {
     console.error('--strict is only supported by `unshit score`.');
     return 2;
+  }
+  // Help never runs a command: `unshit fix --help` must not touch the working tree.
+  if (cmd !== 'help' && (getFlag(rest, '--help') || getFlag(rest, '-h'))) return printHelp();
+  if (cmd === 'fix') {
+    const unknown = rest.filter((a, i) => a.startsWith('-') && !FIX_FLAGS.has(a) && !FIX_VALUE_FLAGS.has(rest[i - 1] ?? ''));
+    if (unknown.length > 0) {
+      console.error(`unshit fix: unknown option ${unknown.join(', ')}. Run \`unshit fix --help\`.`);
+      return 2;
+    }
   }
   const early = EARLY_HANDLERS[cmd];
   if (early) return early(rest);

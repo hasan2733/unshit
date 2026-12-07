@@ -11,6 +11,7 @@ import {
 import {
   isUnusedFileRule,
   gitDirtyFiles,
+  isGitWorkTree,
   planUnusedFileDeletions,
   type UnusedFileDeletion,
 } from './fixers/unused-file.js';
@@ -31,6 +32,10 @@ interface FixOptions {
   ai: boolean;
   maxAiFiles?: number;
   allowVerify?: boolean;
+  /** Delete unused files. Off by default; needs a git working tree. */
+  deleteFiles?: boolean;
+  /** Test-only: skip the git requirement of `deleteFiles`. Not reachable from the CLI. */
+  unsafeDeleteOutsideGit?: boolean;
 }
 
 interface FixSummary {
@@ -50,6 +55,8 @@ interface FixSummary {
   /** Files a `ts/unused-file` fix would delete (dry run) or deleted (apply). */
   deletions: string[];
   deletedCount: number;
+  /** Unused files left in place because `deleteFiles` was not set. */
+  withheldDeletions: string[];
   /** Number of scan/fix passes performed, or previewed on a dry run. */
   passes: number;
 }
@@ -344,6 +351,7 @@ const MAX_ROUNDS = 10;
 interface DeterministicOutcome {
   deterministicPatches: Patch[];
   deletions: string[];
+  withheldDeletions: string[];
   diff: string;
   appliedCount: number;
   deletedCount: number;
@@ -357,9 +365,11 @@ async function applyDeterministicToFixedPoint(
   skipped: FixSkip[],
   initialDirty: Set<string> | null,
   changed: Set<string>,
+  deleteFiles: boolean,
 ): Promise<DeterministicOutcome> {
   const deterministicPatches: Patch[] = [];
   const deletions: string[] = [];
+  const withheld = new Set<string>();
   let diff = '';
   let appliedCount = 0;
   let deletedCount = 0;
@@ -383,9 +393,11 @@ async function applyDeterministicToFixedPoint(
       fixScan, fileMap, detectorMap, roundSkipped,
     );
     const { patchesByFile } = collected;
-    const planned = await planDeletions(
+    const wanted = await planDeletions(
       fixScan, patchesByFile, roundSkipped, initialDirty, new Set(patchesByFile.keys()),
     );
+    if (!deleteFiles) for (const d of wanted) withheld.add(d.relPath);
+    const planned = deleteFiles ? wanted : [];
     const { patches, deletions: deletionPlan } = leaveAlone(
       changed, collected.patches, patchesByFile, planned, roundSkipped,
     );
@@ -427,7 +439,7 @@ async function applyDeterministicToFixedPoint(
     currentScan = await runScan(currentScan.rootDir, currentScan.config, [], { noCache: true });
   }
 
-  return { deterministicPatches, deletions, diff, appliedCount, deletedCount, passes, limitReached: !settled };
+  return { deterministicPatches, deletions, withheldDeletions: [...withheld], diff, appliedCount, deletedCount, passes, limitReached: !settled };
 }
 
 /**
@@ -437,6 +449,7 @@ async function applyDeterministicToFixedPoint(
 async function runDeterministicDryRun(
   scan: ScanResult,
   skipped: FixSkip[],
+  deleteFiles: boolean,
 ): Promise<DeterministicOutcome> {
   const changed = await filesChangedSinceScan(scan);
   const initialDirty = await gitDirtyFiles(scan.rootDir);
@@ -450,7 +463,7 @@ async function runDeterministicDryRun(
       usageSources: scan.usageSources?.map(move),
       links: scan.links?.map((link) => join(shadowRoot, relative(scan.rootDir, link))),
     };
-    return applyDeterministicToFixedPoint(shadow, skipped, initialDirty, changed);
+    return applyDeterministicToFixedPoint(shadow, skipped, initialDirty, changed, deleteFiles);
   }, scan.config.exclude);
   return { ...outcome, appliedCount: 0, deletedCount: 0 };
 }
@@ -464,11 +477,19 @@ export async function runFix(scan: ScanResult, opts: FixOptions): Promise<FixSum
     throw new Error('verifyCommand is configured; rerun with --allow-verify to run it');
   }
 
+  const deleteFiles = opts.deleteFiles === true;
+  if (deleteFiles && opts.unsafeDeleteOutsideGit !== true && !(await isGitWorkTree(scan.rootDir))) {
+    throw new Error(
+      '--delete-files needs a git working tree so deleted files can be restored; '
+      + `${scan.rootDir} is not inside one. Nothing was changed.`,
+    );
+  }
+
   const outcome = opts.apply
     ? await applyDeterministicToFixedPoint(
-        scan, skipped, await gitDirtyFiles(scan.rootDir), await filesChangedSinceScan(scan),
+        scan, skipped, await gitDirtyFiles(scan.rootDir), await filesChangedSinceScan(scan), deleteFiles,
       )
-    : await runDeterministicDryRun(scan, skipped);
+    : await runDeterministicDryRun(scan, skipped, deleteFiles);
 
   const aiAttempted: string[] = [];
   const aiReverted: string[] = [];
@@ -495,8 +516,12 @@ export async function runFix(scan: ScanResult, opts: FixOptions): Promise<FixSum
       ...(outcome.limitReached
         ? [`stopped after ${MAX_ROUNDS} passes and the last pass still changed files; run \`unshit fix${opts.apply ? ' --apply' : ''}\` again to continue`]
         : []),
+      ...(outcome.withheldDeletions.length > 0
+        ? [`${outcome.withheldDeletions.length} unused file(s) were not deleted: ${outcome.withheldDeletions.join(', ')}. Pass --delete-files to remove them (git repo required).`]
+        : []),
     ],
     deletions: outcome.deletions,
+    withheldDeletions: outcome.withheldDeletions,
     deletedCount: outcome.deletedCount,
     passes: outcome.passes,
   };

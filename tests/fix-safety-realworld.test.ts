@@ -25,7 +25,7 @@ async function withTempProject(files: Record<string, string>, fn: (dir: string) 
 
 async function plan(dir: string) {
   const scan = await runScan(dir, DEFAULT_CONFIG);
-  return runFix(scan, { apply: false, ai: false });
+  return runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 }
 
 const json = (value: unknown): string => JSON.stringify(value, null, 2);

@@ -45,12 +45,12 @@ const chain = {
 test('a dry run lists every deletion --apply makes, and writes nothing', async () => {
   await withTempProject(chain, async (dir) => {
     const before = await snapshot(dir);
-    const dry = await runFix(await scanOf(dir), { apply: false, ai: false });
+    const dry = await runFix(await scanOf(dir), { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.deepEqual(await snapshot(dir), before);
     assert.equal(dry.appliedCount, 0);
     assert.equal(dry.deletedCount, 0);
 
-    const applied = await runFix(await scanOf(dir), { apply: true, ai: false });
+    const applied = await runFix(await scanOf(dir), { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.ok(applied.deletions.length >= 3, `expected a cascade, got ${applied.deletions}`);
     assert.deepEqual(dry.deletions, applied.deletions);
     assert.equal(dry.diff, applied.diff);
@@ -73,7 +73,7 @@ for (const apply of [true, false]) {
       const gone = `${stale['src/gone.ts']}// my edit\n`;
       await writeFile(join(dir, 'src/lib.ts'), lib, 'utf8');
       await writeFile(join(dir, 'src/gone.ts'), gone, 'utf8');
-      const result = await runFix(scan, { apply, ai: false });
+      const result = await runFix(scan, { apply, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
 
       assert.equal(await readFile(join(dir, 'src/lib.ts'), 'utf8'), lib);
       assert.equal(await readFile(join(dir, 'src/gone.ts'), 'utf8'), gone);
@@ -95,8 +95,8 @@ test('a dry run matches --apply when only a manifest changed after the scan', as
   await withTempProject(files, async (dir) => {
     const scan = await scanOf(dir);
     await writeFile(join(dir, 'package.json'), manifest({ 'left-pad': '1.3.0', chalk: '5.0.0' }), 'utf8');
-    const dry = await runFix(scan, { apply: false, ai: false });
-    const applied = await runFix(scan, { apply: true, ai: false });
+    const dry = await runFix(scan, { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
+    const applied = await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.equal(dry.diff, applied.diff);
     assert.deepEqual(dry.skipped, applied.skipped);
   });
@@ -107,7 +107,7 @@ test('an import added after the scan keeps its target, and a new file is left al
     const scan = await scanOf(dir);
     await writeFile(join(dir, 'index.ts'), `${stale['index.ts']}import { gone } from './src/gone.js';\ngone();\n`, 'utf8');
     await writeFile(join(dir, 'src/fresh.ts'), 'export function fresh() { return 1; }\n', 'utf8');
-    await runFix(scan, { apply: true, ai: false });
+    await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     await access(join(dir, 'src/gone.ts'));
     assert.equal(await readFile(join(dir, 'src/fresh.ts'), 'utf8'), 'export function fresh() { return 1; }\n');
   });
@@ -117,7 +117,7 @@ test('a file removed after the scan is not written back', async () => {
   await withTempProject(stale, async (dir) => {
     const scan = await scanOf(dir);
     await unlink(join(dir, 'src/lib.ts'));
-    await runFix(scan, { apply: true, ai: false });
+    await runFix(scan, { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     await assert.rejects(access(join(dir, 'src/lib.ts')));
   });
 });
@@ -142,8 +142,8 @@ test('a dry run follows workspace package links into the preview copy', async ()
   await withTempProject(workspace, async (temp) => {
     const dir = await realpath(temp);
     await linkWorkspacePackage(dir);
-    const dry = await runFix(await scanOf(dir), { apply: false, ai: false });
-    const applied = await runFix(await scanOf(dir), { apply: true, ai: false });
+    const dry = await runFix(await scanOf(dir), { apply: false, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
+    const applied = await runFix(await scanOf(dir), { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
     assert.deepEqual(dry.deletions, applied.deletions);
     assert.deepEqual(dry.skipped, applied.skipped);
     assert.equal(dry.diff, applied.diff);
@@ -158,7 +158,7 @@ test('a file imported through a package link survives when the root path is itse
     const alias = `${dir}-alias`;
     await symlink(dir, alias, 'junction');
     try {
-      await runFix(await scanOf(alias), { apply: true, ai: false });
+      await runFix(await scanOf(alias), { apply: true, ai: false, deleteFiles: true, unsafeDeleteOutsideGit: true });
       await access(join(dir, 'packages/ui/button.ts'));
     } finally {
       await rm(alias);
