@@ -53,19 +53,19 @@ function skipTripleQuotedString(content: string, out: string[], i: number, q: st
   return j;
 }
 
-function skipQuotedString(content: string, out: string[], i: number, q: string): number {
+function skipQuotedString(content: string, out: string[], i: number, q: string, multiline = false): number {
   out[i] = ' ';
   let j = i + 1;
   while (j < content.length) {
     const ch = content[j]!;
-    if (ch === '\n') break;
+    if (!multiline && ch === '\n') break;
     if (ch === '\\' && j + 1 < content.length) {
       blankKeepNewlines(out, j, content);
       blankKeepNewlines(out, j + 1, content);
       j += 2;
       continue;
     }
-    out[j] = ' ';
+    blankKeepNewlines(out, j, content);
     j++;
     if (ch === q) break;
   }
@@ -110,6 +110,42 @@ function skipRawString(content: string, out: string[], i: number): number {
   return j;
 }
 
+/**
+ * Matches Rust raw string openers (`r"..."`, `r#"..."#`, `br"..."`, `br#"..."#`, `cr"..."`, `cr#"..."#`).
+ */
+function parseRustRawStringStart(content: string, i: number): { prefixLen: number; hashes: number } | null {
+  if (i > 0 && IDENTIFIER_CHAR_RE.test(content[i - 1]!)) return null;
+  let prefixLen = 0;
+  if (content[i] === 'r') prefixLen = 1;
+  else if ((content[i] === 'b' || content[i] === 'c') && content[i + 1] === 'r') prefixLen = 2;
+  else return null;
+  let hashes = 0;
+  while (content[i + prefixLen + hashes] === '#') hashes++;
+  if (content[i + prefixLen + hashes] !== '"') return null;
+  return { prefixLen, hashes };
+}
+
+function skipRustRawString(content: string, out: string[], i: number, prefixLen: number, hashes: number): number {
+  const openerLen = prefixLen + hashes + 1;
+  for (let k = 0; k < openerLen; k++) out[i + k] = ' ';
+  let j = i + openerLen;
+  while (j < content.length) {
+    if (content[j] === '"') {
+      let matched = true;
+      for (let h = 1; h <= hashes; h++) {
+        if (content[j + h] !== '#') { matched = false; break; }
+      }
+      if (matched) {
+        for (let k = 0; k <= hashes; k++) out[j + k] = ' ';
+        return j + 1 + hashes;
+      }
+    }
+    blankKeepNewlines(out, j, content);
+    j++;
+  }
+  return j;
+}
+
 function skipStringLike(lang: 'rust' | 'dart' | 'python', content: string, out: string[], i: number, c: string): number {
   if (lang === 'rust' && c === "'") {
     const next = skipRustCharLiteral(content, out, i);
@@ -118,7 +154,7 @@ function skipStringLike(lang: 'rust' | 'dart' | 'python', content: string, out: 
   if (lang !== 'rust' && content[i + 1] === c && content[i + 2] === c) {
     return skipTripleQuotedString(content, out, i, c);
   }
-  return skipQuotedString(content, out, i, c);
+  return skipQuotedString(content, out, i, c, lang === 'rust');
 }
 
 /**
@@ -133,7 +169,13 @@ export function maskCommentsAndStrings(lang: 'rust' | 'dart' | 'python', content
     if ((lang === 'rust' || lang === 'dart') && c === '/' && next === '/') { i = skipLineComment(content, out, i); continue; }
     if (lang === 'python' && c === '#') { i = skipLineComment(content, out, i); continue; }
     if ((lang === 'rust' || lang === 'dart') && c === '/' && next === '*') { i = skipBlockComment(content, out, i); continue; }
-    if (isRawStringStart(content, i)) { i = skipRawString(content, out, i); continue; }
+    if (lang === 'rust') {
+      const raw = parseRustRawStringStart(content, i);
+      if (raw) { i = skipRustRawString(content, out, i, raw.prefixLen, raw.hashes); continue; }
+    } else if (isRawStringStart(content, i)) {
+      i = skipRawString(content, out, i);
+      continue;
+    }
     if (c === '"' || c === "'") { i = skipStringLike(lang, content, out, i, c); continue; }
     i++;
   }

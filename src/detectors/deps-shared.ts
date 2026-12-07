@@ -71,6 +71,14 @@ export function safeReadText(path: string): string {
   }
 }
 
+/** Parse a tsconfig/jsconfig file (including JSONC comments and trailing commas). */
+export function parseTsconfigJson(filePath: string): Record<string, unknown> | null {
+  const text = safeReadText(filePath);
+  if (!text) return null;
+  const { config } = ts.parseConfigFileTextToJson(filePath, text);
+  return config && typeof config === 'object' && !Array.isArray(config) ? (config as Record<string, unknown>) : null;
+}
+
 export function safeReaddirNames(rootDir: string): string[] {
   try {
     return readdirSync(rootDir).filter((name) => name !== 'node_modules');
@@ -93,11 +101,15 @@ const BUILTINS = new Set(builtinModules.map((name) => name.split('/')[0] ?? name
 
 // `npm:` is Deno's npm-package protocol, resolved outside package.json.
 const RUNTIME_BUILTIN_PROTOCOLS = new Set(['node', 'bun', 'deno', 'jsr', 'npm', 'cloudflare', 'workerd', 'edge-runtime', 'virtual']);
+/** Common Vite / Webpack / Nuxt / Next root aliases that are never npm package names. */
+const BUNDLER_ALIAS_PREFIXES = ['@/', '~/', '~~/', '@@/'] as const;
+const BUNDLER_ALIAS_BARE: ReadonlySet<string> = new Set(['@', '~', '~~', '@@']);
 
-/** Bare specifier = not relative, not absolute, not `#` imports, not a runtime builtin. */
+/** Bare specifier = not relative, not absolute, not `#` imports, not a bundler alias, not a runtime builtin. */
 export function isBareSpec(spec: string): boolean {
   if (!spec) return false;
   if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('#')) return false;
+  if (BUNDLER_ALIAS_BARE.has(spec) || BUNDLER_ALIAS_PREFIXES.some((prefix) => spec.startsWith(prefix))) return false;
   const protocol = /^([a-z][a-z0-9+.-]*):/i.exec(spec)?.[1]?.toLowerCase();
   if (protocol && RUNTIME_BUILTIN_PROTOCOLS.has(protocol)) return false;
   return !BUILTINS.has(spec.split('/')[0] ?? spec);

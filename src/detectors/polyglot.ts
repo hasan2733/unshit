@@ -3,7 +3,8 @@ import { maskCommentsAndStrings } from '../core/polyglot-lex.js';
 
 function isTestPath(relPath: string): boolean {
   if (/(^|\/)build\.rs$/i.test(relPath)) return true;
-  if (/(^|\/)(examples|benches|bin|tool)(\/|$)/i.test(relPath)) return true;
+  if (/(^|\/)(examples|benches|tool)(\/|$)/i.test(relPath)) return true;
+  if (/(^|\/)bin(\/|$)/i.test(relPath) && !/(^|\/)src\/bin(\/|$)/i.test(relPath)) return true;
   return /(^|\/)(tests?|__tests__)(\/|$)|\.(test|spec)\.|_test\.(rs|dart|py)$|(^|\/)test_[^/]*\.py$|(^|\/)conftest\.py$/i.test(relPath);
 }
 
@@ -21,11 +22,51 @@ function maskedLangFiles(ctx: DetectorContext, ext: string, lang: 'rust' | 'dart
   return out;
 }
 
+function splitCfgArgs(inner: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) {
+      args.push(inner.slice(start, i));
+      start = i + 1;
+    }
+  }
+  args.push(inner.slice(start));
+  return args;
+}
+
+function hasPositiveTestCfg(expr: string): boolean {
+  const trimmed = expr.trim();
+  if (trimmed === 'test') return true;
+  const match = /^(all|any)\s*\(([\s\S]*)\)$/.exec(trimmed);
+  if (!match) return false;
+  return splitCfgArgs(match[2] ?? '').some(hasPositiveTestCfg);
+}
+
+function isRustCfgTestAttr(line: string): boolean {
+  const open = /^\s*#\[cfg\s*\(/.exec(line);
+  if (!open) return false;
+  let depth = 1;
+  let i = open[0].length;
+  while (i < line.length && depth > 0) {
+    if (line[i] === '(') depth++;
+    else if (line[i] === ')') depth--;
+    i++;
+  }
+  if (depth !== 0) return false;
+  if (!/^\s*\]/.test(line.slice(i))) return false;
+  return hasPositiveTestCfg(line.slice(open[0].length, i - 1));
+}
+
 /**
  * Flags `.unwrap()` calls in non-test Rust code, skipping `#[cfg(test)]` blocks by brace depth.
  */
 function updateRustTestState(state: { pending: boolean; depth: number }, line: string): boolean {
-  if (/^\s*#\[cfg\(test\)\]/.test(line)) state.pending = true;
+  if (isRustCfgTestAttr(line)) state.pending = true;
   const openCount = (line.match(/\{/g) ?? []).length;
   const closeCount = (line.match(/\}/g) ?? []).length;
   if (state.pending && openCount > 0) {
@@ -149,11 +190,12 @@ export const pythonBareExceptDetector: Detector = {
       for (let i = 0; i < maskedLines.length; i++) {
         const match = /^(\s*)except\s*:/.exec(maskedLines[i] ?? '');
         if (!match) continue;
-        const endsWithRaise = bareExceptEndsWithRaise(maskedLines, i + 1, (match[1] ?? '').length);
+        const indent = (match[1] ?? '').length;
+        const endsWithRaise = bareExceptEndsWithRaise(maskedLines, i + 1, indent);
         findings.push({
           ruleId: this.id, category: this.category, tier: this.tier, severity: this.severity,
           fixability: 'ai', confidence: endsWithRaise ? 0.75 : 0.98, file: file.relPath,
-          span: { line: i + 1, column: match.index + 1 },
+          span: { line: i + 1, column: indent + 1 },
           message: 'Bare `except:` catches SystemExit/KeyboardInterrupt; catch a specific Exception.',
           evidence: (file.lines[i] ?? '').trim().slice(0, 100),
         });

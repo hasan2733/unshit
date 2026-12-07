@@ -16,6 +16,9 @@
   "bin": {
     "unshit": "bin/unshit.js"
   },
+  "main": "./dist/src/core/scanner.js",
+  "module": "./dist/src/core/scanner.js",
+  "types": "./dist/src/contracts.d.ts",
   "exports": {
     ".": {
       "types": "./dist/src/contracts.d.ts",

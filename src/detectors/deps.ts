@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { Detector, DetectorContext, FileEntry, Finding } from '../contracts.js';
 import {
   collectModuleSpecs, collectModuleSpecsFromContext, collectUsedNames,
   isBareSpec, isCommonTooling, isConfigFileNamed, dependencySpans, packageName,
-  readJson, safeReadText, safeReaddirNames, commandsReference,
+  parseTsconfigJson, readJson, safeReadText, safeReaddirNames, commandsReference,
   configuredByTopLevelKey, collectToolConfigFiles,
 } from './deps-shared.js';
 import {
@@ -270,14 +270,36 @@ function declaredNames(pkg: Record<string, unknown>): Set<string> {
   return names;
 }
 
-function tsconfigAliasKeys(rootDir: string): Set<string> {
-  const pkg = readJson(rootDir, 'tsconfig.json');
-  const compilerOptions = pkg?.compilerOptions;
-  const paths = compilerOptions && typeof compilerOptions === 'object'
-    ? (compilerOptions as Record<string, unknown>).paths
-    : null;
+const TSCONFIG_FILE_RE = /^(?:ts|js)config(?:\..+)?\.json$/i;
+
+function collectTsconfigPaths(filePath: string, keys: Set<string>, visited: Set<string>, depth = 0): void {
+  if (depth > 4 || visited.has(filePath)) return;
+  visited.add(filePath);
+  const config = parseTsconfigJson(filePath);
+  if (!config) return;
+  const compilerOptions = config.compilerOptions;
+  if (compilerOptions && typeof compilerOptions === 'object' && !Array.isArray(compilerOptions)) {
+    const paths = (compilerOptions as Record<string, unknown>).paths;
+    if (paths && typeof paths === 'object' && !Array.isArray(paths)) {
+      for (const key of Object.keys(paths)) keys.add(key);
+    }
+  }
+  if (typeof config.extends === 'string' && config.extends.startsWith('.')) {
+    const target = resolve(dirname(filePath), config.extends);
+    const resolved = existsSync(target) ? target : existsSync(`${target}.json`) ? `${target}.json` : null;
+    if (resolved) collectTsconfigPaths(resolved, keys, visited, depth + 1);
+  }
+}
+
+function tsconfigAliasKeys(rootDir: string, extraDirs: readonly string[] = []): Set<string> {
   const keys = new Set<string>();
-  if (paths && typeof paths === 'object') for (const key of Object.keys(paths)) keys.add(key);
+  const visited = new Set<string>();
+  const dirs = new Set<string>([rootDir, ...extraDirs]);
+  for (const dir of dirs) {
+    for (const name of safeReaddirNames(dir)) {
+      if (TSCONFIG_FILE_RE.test(name)) collectTsconfigPaths(join(dir, name), keys, visited);
+    }
+  }
   return keys;
 }
 
@@ -360,7 +382,8 @@ export const unlistedDependencyDetector: Detector = {
     };
     const projectName = typeof pkg.name === 'string' ? pkg.name : null;
     for (const file of ctx.files) declaredFor(file.relPath);
-    const aliases = tsconfigAliasKeys(ctx.rootDir);
+    const workspaceDirs = (ctx.manifests ?? []).map((m) => join(ctx.rootDir, dirname(m)));
+    const aliases = tsconfigAliasKeys(ctx.rootDir, workspaceDirs);
     const fileSet = new Set(ctx.files.map((f) => f.relPath));
     const manifestSet = new Set(ctx.manifests);
     const siteCache = new Map<string, string | null>();

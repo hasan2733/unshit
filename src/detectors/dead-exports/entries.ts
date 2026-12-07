@@ -15,6 +15,7 @@ import {
   isToolLoadedFile,
   isTestConventionEntry,
   isRootEntry,
+  collectHtmlScriptTargets,
   CONFIG_FILE_RE,
   CONFIG_SETUP_RE,
   CONFIG_SETUP_QUOTED_RE,
@@ -22,7 +23,7 @@ import {
 } from './utils.js';
 import { dockerCopies, nearestPackageDeclares } from '../unused-file-refs.js';
 
-const DISK_MANIFEST_NAMES = new Set(['package.json', 'pnpm-workspace.yaml', 'tsconfig.json']);
+const DISK_MANIFEST_NAMES = new Set(['package.json', 'pnpm-workspace.yaml', 'tsconfig.json', 'manifest.json']);
 
 function diskManifestFiles(ctx: DetectorContext): Set<string> {
   const out = new Set<string>();
@@ -42,17 +43,54 @@ function diskManifestFiles(ctx: DetectorContext): Set<string> {
   return out;
 }
 
+function addExtensionManifestTargets(
+  entries: Set<string>,
+  files: Set<string>,
+  dir: string,
+  manifest: Record<string, unknown>,
+): void {
+  const addTarget = (spec: unknown): void => {
+    if (typeof spec !== 'string' || !spec.trim()) return;
+    const target = resolveSpecToFile(dir, spec, files)
+      ?? resolveSpecToFile(dir, spec.replace(/\.[cm]?js$/i, ''), files);
+    if (target) entries.add(target);
+  };
+  const bg = manifest.background;
+  if (bg && typeof bg === 'object' && !Array.isArray(bg)) {
+    const b = bg as Record<string, unknown>;
+    addTarget(b.service_worker);
+    if (Array.isArray(b.scripts)) for (const s of b.scripts) addTarget(s);
+  }
+  if (Array.isArray(manifest.content_scripts)) {
+    for (const cs of manifest.content_scripts) {
+      if (!cs || typeof cs !== 'object' || Array.isArray(cs)) continue;
+      const js = (cs as Record<string, unknown>).js;
+      if (Array.isArray(js)) for (const s of js) addTarget(s);
+    }
+  }
+  for (const key of ['action', 'browser_action', 'page_action'] as const) {
+    const act = manifest[key];
+    if (act && typeof act === 'object' && !Array.isArray(act)) {
+      addTarget((act as Record<string, unknown>).default_popup);
+    }
+  }
+}
+
 function manifestEntryFiles(ctx: DetectorContext, files: Set<string>, typeEntries: Set<string>): Set<string> {
   const entries = new Set<string>();
   const rels = new Set<string>(ctx.manifests ?? []);
   rels.add('package.json');
   for (const rel of diskManifestFiles(ctx)) rels.add(rel);
   for (const rel of rels) {
-    const pkg = readManifest(ctx.rootDir, rel);
-    if (!pkg) continue;
+    const manifest = readManifest(ctx.rootDir, rel);
+    if (!manifest) continue;
     const dir = posixDirname(rel);
-    addPkgEntryTargets(entries, files, dir, pkg, typeEntries);
-    addScriptEntryTargets(entries, files, dir, pkg);
+    if (rel.endsWith('manifest.json')) {
+      addExtensionManifestTargets(entries, files, dir, manifest);
+      continue;
+    }
+    addPkgEntryTargets(entries, files, dir, manifest, typeEntries);
+    addScriptEntryTargets(entries, files, dir, manifest);
   }
   return entries;
 }
@@ -106,35 +144,7 @@ function moduleMapperEntryFiles(files: FileEntry[]): Set<string> {
 }
 
 function htmlScriptEntryFiles(ctx: DetectorContext, files: Set<string>): Set<string> {
-  const targets = new Set<string>();
-  const process = (relPath: string, content: string): void => {
-    const re = /<script\b([^>]*)>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(content)) !== null) {
-      const attrs = m[1] ?? '';
-      if (!/\btype\s*=\s*(?:"module"|'module'|module(?![\w-]))/i.test(attrs)) continue;
-      const srcM = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attrs);
-      const spec = srcM?.[1] ?? srcM?.[2] ?? srcM?.[3];
-      if (!spec) continue;
-      const target = resolveSpecToFile(posixDirname(relPath), spec, files);
-      if (target) targets.add(target);
-    }
-  };
-  const walk = (dir: string): void => {
-    const entries = safeReaddir(dir);
-    if (!entries) return;
-    for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue;
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.isFile() && /\.html$/i.test(entry.name)) {
-        const rel = relative(ctx.rootDir, full).replaceAll('\\', '/');
-        process(rel, readFileSync(full, 'utf8'));
-      }
-    }
-  };
-  walk(ctx.rootDir);
-  return targets;
+  return collectHtmlScriptTargets(ctx.rootDir, files, false);
 }
 
 function workflowScriptEntryFiles(ctx: DetectorContext, files: Set<string>): Set<string> {

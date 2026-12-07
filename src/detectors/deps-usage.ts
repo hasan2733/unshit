@@ -103,6 +103,14 @@ function listDir(dir: string): string[] {
 
 const hasFile = (ctx: ImpliedContext, re: RegExp): boolean => ctx.dirs.some((dir) => listDir(dir).some((f) => re.test(f)));
 
+const hasDir = (ctx: ImpliedContext, name: string): boolean => ctx.dirs.some((dir) => {
+  try {
+    return statSync(join(dir, name)).isDirectory();
+  } catch {
+    return false;
+  }
+});
+
 const NEXT_ROOT_FILE_RE = /^(next\.config|middleware|proxy|instrumentation|instrumentation-client)\.[cm]?[jt]sx?$/;
 const NEXT_APP_ROUTE_RE = /^(page|layout|route|_app|_document)\.[cm]?[jt]sx?$/;
 const NEXT_PAGES_ROUTE_RE = /\.[cm]?[jt]sx?$/;
@@ -207,6 +215,14 @@ export function isImplicitlyRequired(name: string, ctx: ImpliedContext): boolean
   if (name === 'react' || name === 'react-dom') return ['next', 'gatsby', '@docusaurus/core'].some((n) => ctx.declared.has(n));
   // The preview UI that `email dev` loads from the project.
   if (name === '@react-email/ui') return ctx.declared.has('react-email');
+  // Capacitor native platform packages are used by the CLI and native projects, never imported in JS/TS.
+  if (name === '@capacitor/android' || name === '@capacitor/ios') {
+    const platformDir = name === '@capacitor/android' ? 'android' : 'ios';
+    return ctx.declared.has('@capacitor/core')
+      || ctx.declared.has('@capacitor/cli')
+      || hasFile(ctx, /^capacitor\.config\./)
+      || hasDir(ctx, platformDir);
+  }
   return false;
 }
 

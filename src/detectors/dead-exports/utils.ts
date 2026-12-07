@@ -12,7 +12,7 @@ export const FRAMEWORK_EXPORTS = new Set([
 
 export const TS_LIKE = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 
-const PKG_TARGET_KEYS = ['exports', 'main', 'module', 'types', 'typings', 'bin', 'workspaces'] as const;
+const PKG_TARGET_KEYS = ['exports', 'main', 'module', 'types', 'typings', 'bin', 'browser', 'workspaces'] as const;
 const PKG_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 
 export const SCRIPT_RUNNER_RE = /\b(?:node|tsx|ts-node|vite-node)\b[ \t]+([^\s&|;<>"']+)/g;
@@ -289,7 +289,7 @@ export function isPluginOrIntegrationFile(relPath: string): boolean {
 }
 
 export function isFrameworkEntryPath(relPath: string): boolean {
-  return /(^|\/)(pages|app|layouts|middleware|plugins|server)\//.test(relPath)
+  return /(^|\/)(pages|app|layouts|middleware|plugins|server|entrypoints)\//.test(relPath)
     || /(^|\/)src\/routes\/(?:[^/]+\/)*\+[^/]*$/.test(relPath)
     || /(^|\/)middleware\.(ts|js|tsx|jsx|mts|cts)$/i.test(relPath);
 }
@@ -330,6 +330,54 @@ export function isTestConventionEntry(relPath: string): boolean {
     || /(^|\/)(e2e|cypress|playwright)\//.test(relPath)
     || /(^|\/)\.storybook\//.test(relPath)
     || /[^/]*\.stories?\.[cm]?[jt]sx?$/.test(relPath);
+}
+
+/** Resolves `<script src="...">` targets in HTML files under `rootDir`. */
+export function collectHtmlScriptTargets(
+  rootDir: string,
+  files: Set<string>,
+  includeClassic: boolean,
+): Set<string> {
+  const targets = new Set<string>();
+  const process = (relPath: string, content: string): void => {
+    const re = /<script\b([^>]*)>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(content)) !== null) {
+      const attrs = m[1] ?? '';
+      const isModule = /\btype\s*=\s*(?:"module"|'module'|module(?![\w-]))/i.test(attrs);
+      if (!includeClassic && !isModule) continue;
+      if (includeClassic && /\btype\s*=/i.test(attrs) && !isModule
+        && !/\btype\s*=\s*(?:"(?:text|application)\/(?:javascript|ecmascript|typescript|jsx|tsx)"|'(?:text|application)\/(?:javascript|ecmascript|typescript|jsx|tsx)')/i.test(attrs)) {
+        continue;
+      }
+      const srcM = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attrs);
+      const spec = srcM?.[1] ?? srcM?.[2] ?? srcM?.[3];
+      if (!spec) continue;
+      const dir = posixDirname(relPath);
+      const target = resolveSpecToFile(dir, spec, files)
+        ?? (includeClassic ? resolveSpecToFile(dir, spec.replace(/\.[cm]?js$/i, ''), files) : null);
+      if (target) targets.add(target);
+    }
+  };
+  const walk = (dir: string): void => {
+    const entries = safeReaddir(dir);
+    if (!entries) return;
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && /\.html$/i.test(entry.name)) {
+        const rel = relative(rootDir, full).replaceAll('\\', '/');
+        try {
+          process(rel, readFileSync(full, 'utf8'));
+        } catch {
+          // Skip unreadable HTML files.
+        }
+      }
+    }
+  };
+  walk(rootDir);
+  return targets;
 }
 
 export function isConventionalDefaultFile(relPath: string): boolean {

@@ -103,7 +103,9 @@ export function evaluateGuard(
   const currentScore = computeScore(scan.files, scan.findings).score;
 
   if (!baseline) {
-    const blocking = scopedFindings.filter((f) => f.severity === 'error' || f.severity === 'warn');
+    const blocking = changedFiles || changedLineRanges
+      ? scopedFindings
+      : scopedFindings.filter((f) => f.severity === 'error' || f.severity === 'warn');
     return {
       passed: blocking.length === 0,
       baselineScore: currentScore,
