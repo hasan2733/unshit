@@ -10,6 +10,7 @@
 [![npm version](https://img.shields.io/npm/v/unshit?color=cb3837&logo=npm)](https://www.npmjs.com/package/unshit)
 [![npm downloads](https://img.shields.io/npm/dm/unshit?color=blue)](https://www.npmjs.com/package/unshit)
 [![node](https://img.shields.io/badge/node-%3E%3D22-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![unshit MCP server on Glama](https://glama.ai/mcp/servers/@elbayoumi/unshit/badges/score.svg)](https://glama.ai/mcp/servers/@elbayoumi/unshit)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 ```bash
