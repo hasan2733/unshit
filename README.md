@@ -57,9 +57,9 @@ The default scan includes `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` a
 ## Example Output
 
 ```text
-$ npx unshit score ./apps/web   # illustrative output; your numbers will differ
-unshit score: 84/100 (Grade B) — 1411 findings across 801 files (118664 lines)
-By category: {"css":395,"types":0,"i18n":38,"architecture":49,"slop":57,"duplication":568,"dead-code":304,"performance":0}
+$ npx unshit score ./hono   # unshit 1.1.0 on honojs/hono at 9c2f294, no node_modules
+unshit score: 45/100 (Grade D) — 626 findings across 454 files (97196 lines) [-45 for volume]
+By category: {"css":0,"types":503,"i18n":0,"architecture":56,"slop":10,"duplication":20,"dead-code":37,"performance":0}
 ```
 
 ---
@@ -150,7 +150,7 @@ npx unshit skills . --fix --apply
 - Density penalty: `1.4 * points / kLOC`, so the same findings cost a small project more than a large one.
 - Volume penalty: `3.5 * sqrt(points)`, capped at 45. It does not shrink with project size, so hundreds of open findings cannot hide inside a big codebase.
 
-Grades: A 90+, B 78+, C 62+, D 45+, F below. A repo with a few dozen findings lands in B or C. A repo with several hundred cannot score above D, whatever its size. An incomplete scan (a plugin failed, files were not analyzed) has no grade.
+Grades: A 90+, B 78+, C 62+, D 45+, F below. A repo with a few dozen findings lands in B or C. A repo with several hundred warn-level findings cannot score above D, whatever its size. An incomplete scan (a plugin failed, files were not analyzed) has no grade.
 
 This replaced a density-only score in 1.1.0; see the CHANGELOG for before and after numbers. `unshit score --strict` is still accepted and does nothing extra.
 
@@ -373,7 +373,7 @@ Browse the server's tools and quality score on its [Glama listing](https://glama
 
 ## Benchmarks
 
-A reproducible head-to-head against knip, jscpd, dependency-cruiser, oxlint and biome on five real repositories is documented in [docs/research/g4-head-to-head.md](./docs/research/g4-head-to-head.md). Measured (median of 3 runs): unshit found 54/0/68/0/0 unused-export findings vs knip's 52/2/14/0/37 across hono/execa/zod/commander.js/fastify; unshit found fewer unused files than knip on hono/execa/zod (3/2/111 vs 173/129/338) and on commander.js (4 vs 51), and more on fastify (20 vs 17); duplicate-block counts were 23/11/45/1/15 vs jscpd's 699/6/251/14/518; import-cycle counts were 4/1/1/0/0 vs dependency-cruiser's 7/7/1/0/0. A hand-verified precision sample (50 `ts/unused-export`, 50 `ts/unused-file`, 19 `deps/unused-dependency` findings) is reported in [docs/research/g4-precision-sample-3.md](./docs/research/g4-precision-sample-3.md): precision 0.940 / 0.880 / 0.737 with Wilson 95% intervals. Counts are not comparable one-to-one (tools differ in scope); see the report's limitations section. Raw outputs: `docs/research/g4-raw/`.
+Head-to-head against knip and jscpd on five real repositories, re-run at unshit 1.1.0 on the same pinned commits as [docs/research/g4-head-to-head.md](./docs/research/g4-head-to-head.md) (knip 6.48.0, jscpd 5.4.3, checkouts without `node_modules`, command lines in that report, `benchmark/g4/run.mjs`). Counts across hono/execa/zod/commander.js/fastify: unused exports, unshit 36/0/47/0/0 vs knip 52/2/14/0/37; unused files, unshit 1/0/4/3/16 vs knip 173/129/338/51/17; duplicate blocks, unshit 20/9/33/1/4 vs jscpd 699/6/251/14/518. The counts are not comparable one to one: the tools differ in scope and defaults (for example knip reports every file no entry reaches, and unshit reports far fewer unused files and more unused exports than knip on zod). They show how much each tool reports out of the box, not which one is right. Earlier precision and import-cycle numbers (measured at 0.7.0, hand-verified samples in [docs/research/g4-precision-sample-3.md](./docs/research/g4-precision-sample-3.md)) are no longer quoted here because the 1.1.0 re-run did not reproduce the dependency-cruiser comparison and the samples describe 0.7.0 output.
 
 ## Development & Architecture
 
