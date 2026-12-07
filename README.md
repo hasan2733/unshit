@@ -113,6 +113,18 @@ npx unshit fix . --apply --delete-files
 npx unshit fix . --apply --ai --runner opencode --model opencode/big-pickle
 ```
 
+### 4. Audit your AI skills and agent files
+
+```bash
+# Finds missing SKILL.md, broken frontmatter, references to paths that do not exist,
+# bloated or stub skills, overlapping skills, and skills one agent can see and another cannot.
+npx unshit skills .
+
+# Copy skills that exist only under .claude/skills into .agents/skills (preview first, then apply)
+npx unshit skills . --fix
+npx unshit skills . --fix --apply
+```
+
 ---
 
 ## Language support
@@ -169,7 +181,10 @@ What clearing it takes: dropping the 44 info findings alone gives about 58. Clea
 | `unshit init [path]` | One-command setup: `unshit.config.json`, Claude hook, and baseline pin | `--force`, `--auto`, `--no-hook` |
 | `unshit scan [path]` | Read-only AST, CSS, clone, and slop scan | `--format human\|json\|sarif\|markdown`, `--fail-on error\|warn\|info`, `--rule <id\|family/>`, `--severity error\|warn\|info`, `--top <n>`, `--deep` |
 | `unshit context [path]` | Print (or `--write` into `AGENTS.md`) the deterministic project-rules block: archetype, layout, source roots, verify commands, unshit rule thresholds | `--write` |
-| `unshit score [path]` | Compute deterministic 0–100 health score (`Grade A–F`) | `--format human\|json` |
+| `unshit score [path]` | Compute deterministic 0–100 health score (`Grade A–F`); formula under [How the score works](#how-the-score-works) | `--format human\|json`, `--strict` (accepted, does nothing since 1.1.0) |
+| `unshit structure [path]` | Diagnose directory and module health: archetype, layout, import cycles, boundary leaks, junk drawers, doc drift, and a verdict (`HEALTHY` and worse). Its findings are the `structure/*` rules | `--fail-on error\|warn\|info` |
+| `unshit skills [path]` | Audit and clean up AI skills and agent files (`.agents/skills`, `.claude/skills`, `.claude/agents`, `AGENTS.md`, `opencode.json`): missing or broken frontmatter, broken references, bloated or stub skills, overlap, and skills present for one agent but not the other. Rules: `skills/*` | `--fix` (preview) `--fix --apply` (copies unsynced skills), `--format human\|json\|markdown`, `--fail-on error\|warn\|info` |
+| `unshit standards [path]` | Experimental, opt-in. Per-language table of which rules are `measured`, `advisory` or `not-assessed`, with standard references. A rule that cannot run on a language says so instead of reporting zero | `--format human\|json` |
 | `unshit hotspots [path]` | Rank files by churn and finding density | `--since 90.days`, `--top 10`, `--json` |
 | `unshit pin [path]` | Write `unshit.baseline.json` snapshot | — |
 | `unshit guard [path]` | Compare current scan against `unshit.baseline.json` | `--changed` (diff-only PR mode), `--lines` (changed lines only), `--base <ref>` |
@@ -209,6 +224,25 @@ What clearing it takes: dropping the 44 info findings alone gives about 58. Clea
 | `structure/*` | structural | `error` / `warn` / `info` | `manual` | Cross-package and feature-boundary imports, feature cycles, junk drawers (see `src/detectors/structure.ts`) |
 | `db/query-in-loop` | structural | `warn` | `manual` | ORM queries (Prisma, TypeORM, Drizzle) executed inside loops |
 | `express/router-parent-param` | heuristic | `info` | `manual` | Child Express router reads a parameter declared only on its mount path without `mergeParams`; [scope and limits](docs/express-router-parent-param.md) |
+| `ts/unused-file` | structural | `warn` | `ai` | Source files no other scanned file imports and that are not entry points. `fix --apply --delete-files` removes them (git repos only) |
+| `deps/unused-dependency` | structural | `warn` | `manual` | Packages in `package.json` that nothing imports, requires, or runs from scripts and configs such as CI workflows |
+| `deps/unlisted-dependency` | structural | `warn` | `manual` | Bare import specifiers whose package is not declared in `package.json` |
+| `php/syntax-error` | structural | `error` | `manual` | `php -l` rejected the file. Plugin; needs `php` installed; if `php` cannot start, the file is skipped, not reported |
+| `php/eval-usage` | heuristic | `error` | `manual` | `eval()` on dynamic PHP code (plugin) |
+| `php/extract-usage` | heuristic | `warn` | `manual` | `extract()`, which hides where variables come from (plugin) |
+| `php/debug-dump` | heuristic | `warn` | `manual` | `var_dump`, `dd`, `print_r` left in code (plugin) |
+| `php/error-suppression` | heuristic | `warn` | `manual` | `error_reporting(0)` (plugin) |
+| `shell/syntax-error` | structural | `error` | `manual` | `bash -n` rejected the script. Plugin; needs `bash`; if `bash` cannot start, the file is skipped |
+| `shell/eval-usage` | heuristic | `error` | `manual` | `eval` in shell scripts (plugin) |
+| `shell/curl-pipe-sh` | heuristic | `error` | `manual` | `curl` or `wget` piped straight into `sh` or `bash` (plugin) |
+| `skills/invalid-frontmatter` | structural | `error` | `manual` | Skill directory without `SKILL.md`, or with broken frontmatter. Reported by `unshit skills`, not `scan` |
+| `skills/broken-ref` | structural | `error` | `manual` | A skill or agent file references a path that does not exist in the repo (`unshit skills`) |
+| `skills/bloated-skill` | structural | `warn` | `manual` | A skill over 300 lines, 512 KB, or 20 auxiliary files (`unshit skills`) |
+| `skills/stub-skill` | structural | `warn` | `manual` | A skill with fewer than 20 non-empty lines (`unshit skills`) |
+| `skills/unsynced-split` | structural | `warn` | `manual` | A skill in `.claude/skills/` missing from `.agents/skills/`. `unshit skills --fix --apply` copies it (`unshit skills`) |
+| `skills/overlap` | structural | `info` | `manual` | Two skills with highly similar descriptions (`unshit skills`) |
+
+The `php/*` and `shell/*` rules come from the PHP and shell plugins. `unshit init --auto` registers them when it finds `.php`, `.sh` or `.bash` files, and they only run with `--allow-plugins`. The `skills/*` rules are reported by `unshit skills`, not by `scan`.
 
 ---
 
