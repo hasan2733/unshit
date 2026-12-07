@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
 ### Added
 - `unshit scan` filters: `--rule <id|family/>` (repeatable or comma-separated; `ts/` matches the whole family), `--severity error|warn|info`, and `--top <n>` (most severe first), so one rule cannot bury the rest. The score and totals still cover every finding, and the output says how many were hidden. `--fail-on` gates on what is shown.
 
@@ -368,7 +370,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - npm package metadata.
 
-[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/elbayoumi/unshit/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/elbayoumi/unshit/compare/v0.12.0...v1.0.0
 [0.12.0]: https://github.com/elbayoumi/unshit/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/elbayoumi/unshit/compare/v0.11.0...v0.11.1
