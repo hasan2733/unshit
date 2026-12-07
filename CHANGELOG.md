@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The score now includes a volume penalty (`3.5 * sqrt(points)`, capped at 45) on top of the density penalty, so hundreds of open findings can no longer hold an A. This is what `score --strict` computed before; `--strict` is still accepted and changes nothing. Scores and `guard` baselines will move. Measured on real repos (density-only 1.0.0 vs now): execa 99 (28 findings) to 78 (26 findings, the two `.d.ts` god-file findings are gone), hono 90 (627) to 45, unshit itself 96 (102) to 55 (103; the breakdown is in the README). Formula in the README.
+
+| Repo | 1.0.0 (density only) | Now (with volume penalty) |
+|---|---|---|
+| execa | 99 (A) | 78 (B) |
+| hono | 90 (A) | 45 (D) |
+| unshit | 96 (A) | 55 (D) |
+
 ## [1.0.1] - 2026-12-07
 
 ### Added

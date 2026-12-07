@@ -7,11 +7,7 @@ const WEIGHT: Record<Severity, number> = {
 };
 
 export interface ScoreOptions {
-  /**
-   * Adds an absolute penalty on top of the density penalty, so a large codebase
-   * cannot dilute its findings into a clean score. Off by default: the default
-   * score of a project does not change when this option exists.
-   */
+  /** Kept for compatibility: `--strict` is now the default behaviour and this changes nothing. */
   strict?: boolean;
   /** Plugins that failed in this scan; any entry makes the result incomplete. */
   pluginFailures?: PluginFailure[];
@@ -55,9 +51,9 @@ export function computeScore(files: FileEntry[], findings: Finding[], options: S
 
   const kloc = Math.max(1, totalLines / 1000);
   const densityPenalty = (penaltyPoints / kloc) * 1.4;
-  const absolutePenalty = options.strict
-    ? Math.min(STRICT_PENALTY_CAP, STRICT_PENALTY_FACTOR * Math.sqrt(penaltyPoints))
-    : 0;
+  // The absolute penalty always applies, so a large codebase cannot dilute hundreds of
+  // findings into a clean score.
+  const absolutePenalty = Math.min(STRICT_PENALTY_CAP, STRICT_PENALTY_FACTOR * Math.sqrt(penaltyPoints));
   const score = Math.max(0, Math.min(100, Math.round(100 - densityPenalty - absolutePenalty)));
 
   let grade: NonNullable<ScoreBreakdown['grade']> = 'F';
@@ -76,9 +72,7 @@ export function computeScore(files: FileEntry[], findings: Finding[], options: S
     ...(failed.length > 0 ? { pluginFailures: failed } : {}),
     ...(notAnalyzed.length > 0 ? { notAnalyzed } : {}),
     ...(options.deepFailure !== undefined ? { deepFailure: options.deepFailure } : {}),
-    ...(options.strict
-      ? { strict: true, absolutePenalty: Math.round(absolutePenalty * 10) / 10 }
-      : {}),
+    absolutePenalty: Math.round(absolutePenalty * 10) / 10,
     totalFiles,
     totalLines,
     totalFindings: findings.length,

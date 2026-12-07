@@ -130,7 +130,35 @@ npx unshit fix . --apply --ai --runner opencode --model opencode/big-pickle
 | CSS / SCSS | Yes | Not applicable | `css/*` |
 | Anything else (`.go`, `.rb`, `.php`, …) | Only if you add the extension to `include` | No parser | No rules. `structure` says so instead of guessing: the `NOT ASSESSED` reason names the files it could not graph (`Not graphed: 12 .go files.`) and `--json` reports them under `graph.ungraphed` |
 
-Scoring is density-based by default, so a large codebase dilutes its findings and can still reach a high grade. `unshit score --strict` adds an absolute penalty on top of the density penalty: the same findings keep a project out of the A band regardless of size. The default score is unchanged by `--strict`, so existing scores and baselines do not move unless you pass the flag.
+### How the score works
+
+`score = 100 - density penalty - volume penalty`, clamped to 0-100.
+
+- Points per finding: `error` 4, `warn` 2, `info` 0.5.
+- Density penalty: `1.4 * points / kLOC`, so the same findings cost a small project more than a large one.
+- Volume penalty: `3.5 * sqrt(points)`, capped at 45. It does not shrink with project size, so hundreds of open findings cannot hide inside a big codebase.
+
+Grades: A 90+, B 78+, C 62+, D 45+, F below. A repo with a few dozen findings lands in B or C. A repo with several hundred cannot score above D, whatever its size. An incomplete scan (a plugin failed, files were not analyzed) has no grade.
+
+This replaced a density-only score in 1.1.0; see the CHANGELOG for before and after numbers. `unshit score --strict` is still accepted and does nothing extra.
+
+#### Worked example: why unshit scores D on itself
+
+unshit's own source has 103 findings, 140 points, about 54 kLOC (checked with `unshit scan .` on this repo):
+
+| Rule | Severity | Findings | Points |
+|---|---|---|---|
+| `code/high-complexity` | warn | 39 | 78 |
+| `ts/unused-type-export` | info | 33 | 16.5 |
+| `react/god-file` | warn | 15 | 30 |
+| `ts/unused-export` | info | 7 | 3.5 |
+| `slop/redundant-catch` | warn | 4 | 8 |
+| `code/duplicate-block` | info | 4 | 2 |
+| `ts/no-double-cast` | warn | 1 | 2 |
+
+Volume penalty `3.5 * sqrt(140)` = 41.4, density penalty about 3.6, so 55: grade D. These findings are real, not detector noise: the unused exports are exported names nothing imports, the god-files are modules over 350 lines, and the empty catches are in `benchmark/`. (Plugin and integration entry files count as entries for values, but their exported types still need a consumer in the repo, which is why `integrations/opencode-unshit-plugin.ts` is listed.)
+
+What clearing it takes: dropping the 44 info findings alone gives about 58. Clearing the 59 warnings leaves 22 points of info and scores about 83 (B). Reaching C (62) takes about 102 points or fewer in total: splitting the 15 god-files and fixing the 4 empty catches removes 38 points and lands right at that line.
 
 ---
 
@@ -141,7 +169,7 @@ Scoring is density-based by default, so a large codebase dilutes its findings an
 | `unshit init [path]` | One-command setup: `unshit.config.json`, Claude hook, and baseline pin | `--force`, `--auto`, `--no-hook` |
 | `unshit scan [path]` | Read-only AST, CSS, clone, and slop scan | `--format human\|json\|sarif\|markdown`, `--fail-on error\|warn\|info`, `--rule <id\|family/>`, `--severity error\|warn\|info`, `--top <n>`, `--deep` |
 | `unshit context [path]` | Print (or `--write` into `AGENTS.md`) the deterministic project-rules block: archetype, layout, source roots, verify commands, unshit rule thresholds | `--write` |
-| `unshit score [path]` | Compute deterministic 0–100 health score (`Grade A–F`) | `--format human\|json`, `--strict` (absolute finding penalty on top of density) |
+| `unshit score [path]` | Compute deterministic 0–100 health score (`Grade A–F`) | `--format human\|json` |
 | `unshit hotspots [path]` | Rank files by churn and finding density | `--since 90.days`, `--top 10`, `--json` |
 | `unshit pin [path]` | Write `unshit.baseline.json` snapshot | — |
 | `unshit guard [path]` | Compare current scan against `unshit.baseline.json` | `--changed` (diff-only PR mode), `--lines` (changed lines only), `--base <ref>` |

@@ -8,7 +8,7 @@ export function runScoreCommand({ score, format }: CommandContext): number {
     const verdict = score.incomplete
       ? `INCOMPLETE, no grade (${scanIncompleteReason(score)}) — partial score ${score.score}/100`
       : `${score.score}/100 (Grade ${score.grade})`;
-    console.log(`unshit score: ${verdict} — ${score.totalFindings} findings across ${score.totalFiles} files (${score.totalLines} lines)${score.strict ? ` [strict: -${score.absolutePenalty} absolute]` : ''}`);
+    console.log(`unshit score: ${verdict} — ${score.totalFindings} findings across ${score.totalFiles} files (${score.totalLines} lines) [-${score.absolutePenalty} for volume]`);
     console.log('By category:', JSON.stringify(score.byCategory));
   }
   return score.incomplete ? EXIT_INCOMPLETE : 0;

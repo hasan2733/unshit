@@ -143,9 +143,9 @@ export interface ScoreBreakdown {
   pluginFailures?: PluginFailure[];
   notAnalyzed?: NotAnalyzed[];
   deepFailure?: string;
-  /** Present only for `score --strict`. */
+  /** Legacy flag, no longer emitted: the absolute penalty always applies. */
   strict?: boolean;
-  /** Points the strict absolute penalty removed, present only for `score --strict`. */
+  /** Points removed for finding volume, on top of the density penalty. */
   absolutePenalty?: number;
   totalFiles: number;
   totalLines: number;
