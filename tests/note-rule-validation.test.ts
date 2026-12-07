@@ -53,3 +53,16 @@ test('note: near miss prints a suggestion', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('note: distant unknown rule id still prints a suggestion', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'unshit-note-distant-'));
+  try {
+    const r = runNote(dir, 'zzzzzzzzzzzzzzzzzzzz');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /Unknown rule id: zzzzzzzzzzzzzzzzzzzz/);
+    assert.match(r.stderr, /Did you mean: .+\?/);
+    assert.equal(existsSync(join(dir, '.unshit', 'feedback.jsonl')), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -30,10 +30,14 @@ function editDistance(a: string, b: string): number {
 
 /** Closest known rule ids to a mistyped id, best first (at most `limit`). */
 export function closestRuleIds(input: string, limit = 3): string[] {
-  return KNOWN_RULE_IDS
+  if (limit <= 0) return [];
+  const ranked = KNOWN_RULE_IDS
     .map((id) => ({ id, distance: editDistance(input, id) }))
-    .filter(({ id, distance }) => distance <= 3 || id.includes(input) || input.includes(id))
-    .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id))
+    .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+  const matches = ranked.filter(
+    ({ id, distance }) => distance <= 3 || id.includes(input) || input.includes(id),
+  );
+  return (matches.length > 0 ? matches : ranked.slice(0, 1))
     .slice(0, limit)
     .map(({ id }) => id);
 }
