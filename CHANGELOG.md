@@ -13,6 +13,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Default-output parity gate (`benchmark/parity/run.mjs`) over all frozen cases for `scan`, `score` and `pin`.
 
 ### Fixed
+- `guard --changed` and `guard --changed --lines` without a baseline file now include `info`-severity findings on changed files/lines instead of silently passing. ([#64](https://github.com/elbayoumi/unshit/issues/64))
+- Rust compound `#[cfg(all(test, ...))]` / `#[cfg(any(test, ...))]` attributes are treated as test code, `src/bin/` is no longer skipped as test code, and `rust/no-unwrap` ignores `.unwrap()` inside multi-line and `#`-delimited raw strings (`r#"..."#`, `br#"..."#`, `cr#"..."#`). ([#50](https://github.com/elbayoumi/unshit/issues/50), [#47](https://github.com/elbayoumi/unshit/issues/47), [#46](https://github.com/elbayoumi/unshit/issues/46))
+- `python/no-bare-except` now reports the 1-based column of `except:` rather than always reporting column 1. ([#48](https://github.com/elbayoumi/unshit/issues/48))
+- `ts/unused-file` no longer flags service workers, extension `manifest.json` entry points, `entrypoints/` directories, `package.json` `"browser"` targets, or classic HTML `<script src="...">` targets. ([#27](https://github.com/elbayoumi/unshit/issues/27))
+- `deps/unused-dependency` no longer flags `@capacitor/android` / `@capacitor/ios` when Capacitor is configured or native directories exist, and `deps/unlisted-dependency` recognizes `@/`, `~/`, `~~/`, `@@/` bundler aliases and `tsconfig.*.json` `paths`. ([#26](https://github.com/elbayoumi/unshit/issues/26), [#25](https://github.com/elbayoumi/unshit/issues/25))
+- Added top-level `"main"`, `"module"`, and `"types"` fields to `package.json` alongside `"exports"` for package analyzers.
 - A file the parser cannot handle, such as one nested thousands of levels deep, is reported as not analyzed and the rest of the project is still scanned, instead of aborting with a stack overflow. ([#44](https://github.com/elbayoumi/unshit/issues/44))
 - `deps/unlisted-dependency` no longer scans `.py`, `.rs` and `.dart` files for JS imports, so text inside Python strings (an f-string placeholder, a `require()` line in a string) is not reported as a missing package. ([#38](https://github.com/elbayoumi/unshit/issues/38))
 - `code/duplicate-block` no longer overflows the stack or grows quadratically when hundreds of files share the same block; past 12 files sharing a block, each file is paired with its neighbour only. ([#45](https://github.com/elbayoumi/unshit/issues/45))
