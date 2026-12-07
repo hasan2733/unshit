@@ -1,4 +1,5 @@
 import type { Detector, DetectorContext, Finding } from '../contracts.js';
+import { isDeclarationFile } from '../core/declaration-file.js';
 import { COMPONENT_EXTS, componentScriptLineCount } from '../core/component-script.js';
 
 const HOOK_RE = /\buse(State|Effect|Memo|Callback|Ref|Reducer|Context|LayoutEffect)\s*\(/g;
@@ -18,7 +19,7 @@ export const godFileDetector: Detector = {
     const { godFileMaxLines, godFileMaxHooks } = ctx.config;
 
     for (const file of ctx.files) {
-      if ((!file.sourceFile && !POLYGLOT_CODE_EXTS.has(file.ext)) || TEST_FILE_RE.test(file.relPath) || GENERATED_SUFFIX_RE.test(file.relPath)) {
+      if ((!file.sourceFile && !POLYGLOT_CODE_EXTS.has(file.ext)) || TEST_FILE_RE.test(file.relPath) || GENERATED_SUFFIX_RE.test(file.relPath) || isDeclarationFile(file.relPath)) {
         continue;
       }
       // Components are judged on their script logic; template and style markup do not count.
