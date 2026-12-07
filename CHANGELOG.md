@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Changed
 - The score now includes a volume penalty (`3.5 * sqrt(points)`, capped at 45) on top of the density penalty, so hundreds of open findings can no longer hold an A. This is what `score --strict` computed before; `--strict` is still accepted and changes nothing. Scores and `guard` baselines will move. Measured on real repos (density-only 1.0.0 vs now): execa 99 (28 findings) to 78 (26 findings, the two `.d.ts` god-file findings are gone), hono 90 (627) to 45, unshit itself 96 (102) to 55 (103; the breakdown is in the README). Formula in the README.
 
@@ -379,7 +381,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - npm package metadata.
 
-[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/elbayoumi/unshit/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/elbayoumi/unshit/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/elbayoumi/unshit/compare/v0.12.0...v1.0.0
 [0.12.0]: https://github.com/elbayoumi/unshit/compare/v0.11.1...v0.12.0
