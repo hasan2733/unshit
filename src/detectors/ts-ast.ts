@@ -189,7 +189,7 @@ function checkI18n(file: FileEntry, sf: TS.SourceFile, node: TS.Node, out: Findi
     ruleId: 'i18n/no-inline-ternary',
     category: 'i18n',
     tier: 'structural',
-    severity: 'error',
+    severity: 'warn',
     fixability: 'ai',
     confidence: 0.95,
     file: file.relPath,
@@ -334,7 +334,7 @@ export const noInlineI18nTernaryDetector: Detector = {
   id: 'i18n/no-inline-ternary',
   category: 'i18n',
   tier: 'structural',
-  severity: 'error',
+  severity: 'warn',
   description: 'Flags inline locale/language ternaries instead of centralized i18n dictionary calls.',
   detect(ctx: DetectorContext): Finding[] {
     return findingsFor(ctx, 'i18n/no-inline-ternary');

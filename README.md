@@ -155,7 +155,7 @@ Scoring is density-based by default, so a large codebase dilutes its findings an
 | `css/duplicate-selector` | structural | `info` | `ai` | Duplicate selectors in the same `@media` / scope (skips `@keyframes`) |
 | `ts/no-explicit-any` | structural | `warn` | `safe` / `ai` | Explicit `: any` and `as any` (skips `.d.ts` and test files) |
 | `ts/no-double-cast` | structural | `warn` | `ai` | `as unknown as T` type-system bypasses |
-| `i18n/no-inline-ternary` | structural | `error` | `ai` | Inline `isAr` / `language === 'ar'` ternaries outside dictionaries |
+| `i18n/no-inline-ternary` | structural | `warn` | `ai` | Inline `isAr` / `language === 'ar'` ternaries outside dictionaries |
 | `react/god-file` | heuristic | `warn` | `ai` | Modules exceeding `godFileMaxLines` (350) or `godFileMaxHooks` (15) |
 | `slop/magic-timer` | structural | `info` | `safe` / `ai` | Raw numeric delays in `setTimeout` / `window.setTimeout` / `setInterval` (deterministic extraction for plain decimal literals) |
 | `slop/redundant-catch` | structural | `warn` | `ai` | Empty `catch {}` blocks or `catch (e) { throw e; }` |
@@ -175,6 +175,18 @@ Scoring is density-based by default, so a large codebase dilutes its findings an
 | `structure/*` | structural | `error` / `warn` / `info` | `manual` | Cross-package and feature-boundary imports, feature cycles, junk drawers (see `src/detectors/structure.ts`) |
 | `db/query-in-loop` | structural | `warn` | `manual` | ORM queries (Prisma, TypeORM, Drizzle) executed inside loops |
 | `express/router-parent-param` | heuristic | `info` | `manual` | Child Express router reads a parameter declared only on its mount path without `mergeParams`; [scope and limits](docs/express-router-parent-param.md) |
+
+---
+
+### Severity policy
+
+Severity tells you whether a finding should stop a build, not how interesting it is.
+
+- `error`: a rule that is wrong by construction or breaks a contract you configured. These are the only rules `--fail-on error` is meant to gate on: `arch/layer-violation` (you wrote the layer rules), `structure/*` cross-package imports, the syntax and safety checks in the PHP and shell plugins, and the `skills/*` audit rules for agent and skill definition files.
+- `warn`: a likely problem that needs a human look. Findings of this kind can be false positives, so gate on them (`--fail-on warn`) only after reading the output on your own repo.
+- `info`: advisory (dead exports, duplicate blocks, magic numbers). Never gate a build on these without a baseline (`unshit pin` plus `unshit guard`).
+
+`i18n/no-inline-ternary` is `warn`, not `error`: it matches Arabic-locale identifiers (`isAr`, `language === 'ar'`) and should not fail a build that does not use them.
 
 ---
 

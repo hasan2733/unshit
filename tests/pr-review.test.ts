@@ -218,7 +218,7 @@ test('unshit pr CLI prints a clear message on non-git directories (exit 2)', asy
   });
 });
 
-test('unshit pr CLI exits 0 on a clean branch and 1 when error findings exist', async () => {
+test('unshit pr CLI exits 0 on a clean branch and on warn-only findings', async () => {
   await withTempDir(async (dir) => {
     await initRepo(dir);
     await writeFile(join(dir, 'a.ts'), BASE_FILE, 'utf8');
@@ -232,7 +232,7 @@ test('unshit pr CLI exits 0 on a clean branch and 1 when error findings exist', 
     await writeFile(join(dir, 'a.ts'), 'const label = isAr ? "yes" : "no";\n', 'utf8');
     await git(dir, ['commit', '-qam', 'feature change']);
     const flagged = await runCli(dir, ['pr', dir]);
-    assert.equal(flagged.status, 1);
+    assert.equal(flagged.status, 0, 'a warn finding is reported but does not fail the review');
     assert.match(flagged.stdout, /i18n\/no-inline-ternary/);
   });
 });

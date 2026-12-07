@@ -385,7 +385,7 @@ test('CLI `unshit structure --fail-on` gates on structure findings only', async 
     },
     async (dir) => {
       const scan = await runScan(dir, { ...DEFAULT_CONFIG });
-      assert.ok(scan.findings.some((f) => f.ruleId === 'i18n/no-inline-ternary' && f.severity === 'error'));
+      assert.ok(scan.findings.some((f) => f.ruleId === 'i18n/no-inline-ternary' && f.severity === 'warn'));
       assert.equal(run(dir, ['--fail-on', 'error']), 0);
     },
   );

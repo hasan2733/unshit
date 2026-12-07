@@ -75,7 +75,7 @@ test('directional JSX class mapping is not untranslated text; labels stay covere
       '</button>;',
     ].join('\n'),
   }, (dir) => {
-    const r = cli(['scan', dir, '--format', 'json', '--fail-on', 'error']);
+    const r = cli(['scan', dir, '--format', 'json', '--fail-on', 'warn']);
     assert.equal(r.status, 1, r.stderr);
     const hits = JSON.parse(r.stdout).findings.filter((f: { ruleId: string }) => f.ruleId === 'i18n/no-inline-ternary');
     assert.equal(hits.length, 1);
