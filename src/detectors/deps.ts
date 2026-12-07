@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import type { Detector, DetectorContext, FileEntry, Finding } from '../contracts.js';
 import {
   collectModuleSpecs, collectModuleSpecsFromContext, collectUsedNames,
-  isBareSpec, isCommonTooling, isConfigFileNamed, keyLine, packageName,
+  isBareSpec, isCommonTooling, isConfigFileNamed, dependencySpans, packageName,
   readJson, safeReadText, safeReaddirNames, commandsReference,
   configuredByTopLevelKey, collectToolConfigFiles,
 } from './deps-shared.js';
@@ -23,6 +23,11 @@ function addUnusedTypes(deps: Map<string, unknown>, unusedRuntime: Set<string>, 
     const runtime = base.includes('__') ? `@${base.replace('__', '/')}` : base;
     if (unusedRuntime.has(runtime) && !used.has(name)) unusedRuntime.add(name);
   }
+}
+
+// Non-JavaScript source text is not evidence that a Node package is imported.
+function nodeUsageSource(file: FileEntry): boolean {
+  return !/\.(?:py|rs|dart)$/i.test(file.relPath);
 }
 
 export const unusedDependencyDetector: Detector = {
@@ -66,6 +71,7 @@ export const unusedDependencyDetector: Detector = {
     const importedByDir = new Map<string, Set<string>>();
     for (const file of [...ctx.files, ...(ctx.usageSources ?? [])]) {
       const owner = ownerOf(file.relPath);
+      if (!nodeUsageSource(file)) continue;
       const names = importedByDir.get(owner) ?? new Set<string>();
       // `node:test` is the built-in module, never the `test` package.
       const specs = collectModuleSpecsFromContext({ ...ctx, files: [file] }).filter((spec) => !spec.text.startsWith('node:'));
@@ -169,7 +175,7 @@ export const unusedDependencyDetector: Detector = {
       const declared = new Set(deps.keys());
       const ownedDirs = (dir ? [dir] : ['', ...manifests.keys()]).map((d) => join(ctx.rootDir, d));
       const unusedRuntime = new Set<string>();
-      const otherFileTexts = files.filter((f) => !usageOnly.has(f) && !/(^|\/)package\.json$/.test(f.relPath)).map((f) => f.content);
+      const otherFileTexts = files.filter((f) => nodeUsageSource(f) && !usageOnly.has(f) && !/(^|\/)package\.json$/.test(f.relPath)).map((f) => f.content);
       const ownedManifests = (ctx.manifests ?? []).filter((m) => ownerOf(m) === dir && !/(^|\/)package\.json$/.test(m));
       const manifestTexts = ownedManifests.map((m) => safeReadText(join(ctx.rootDir, m)));
       const dotDirTexts = dotDirCodeTexts(pkgDirAbs);
@@ -229,11 +235,12 @@ export const unusedDependencyDetector: Detector = {
       if (dir && files.length === 0) return;
       const deps = packageDeps(pkg);
       if (deps.size === 0) return;
-      const text = safeReadText(join(ctx.rootDir, rel));
       const unusedRuntime = unusedInDir(dir, pkg, files, deps, rootPkg);
+      if (unusedRuntime.size === 0) return;
+      const spans = dependencySpans(safeReadText(join(ctx.rootDir, rel)));
       for (const name of deps.keys()) {
         if (!unusedRuntime.has(name)) continue;
-        const pos = keyLine(text, name);
+        const pos = spans.get(name);
         if (!pos) continue;
         findings.push({
           ruleId: this.id, category: 'dead-code', tier: 'structural', severity: 'warn', fixability: 'manual',

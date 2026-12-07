@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { EXIT_INCOMPLETE, errorMessage, failedPluginNames, type CommandContext, type GuardOptions, type GuardScope } from './shared.js';
+import { EXIT_INCOMPLETE, errorMessage, type CommandContext, type GuardOptions, type GuardScope } from './shared.js';
 
 const GUARD_FLAGS = new Set(['--changed', '--lines', '--fast', '--no-cache', '--allow-plugins', '--json']);
 const GUARD_VALUE_FLAGS = new Set(['--base', '--format']);
@@ -62,9 +62,10 @@ export async function prepareGuardScope(options: GuardOptions): Promise<GuardSco
   return { ...options, changedFiles: await getChangedFiles(options.targetDir, options.baseRef) };
 }
 
-export async function runPinCommand({ scan }: CommandContext): Promise<number> {
-  if (scan.pluginFailures) {
-    console.error(`unshit pin: incomplete, baseline not written (plugin failed: ${failedPluginNames(scan.pluginFailures)}).`);
+export async function runPinCommand({ scan, score }: CommandContext): Promise<number> {
+  if (score.incomplete) {
+    const { scanIncompleteReason } = await import('../core/reporters.js');
+    console.error(`unshit pin: incomplete, baseline not written (${scanIncompleteReason(score)}).`);
     return EXIT_INCOMPLETE;
   }
   const { createBaseline } = await import('../core/pinner.js');
@@ -73,7 +74,7 @@ export async function runPinCommand({ scan }: CommandContext): Promise<number> {
   return 0;
 }
 
-export async function runGuardCommand({ targetDir, scan, guardScope }: CommandContext): Promise<number> {
+export async function runGuardCommand({ targetDir, scan, score, guardScope }: CommandContext): Promise<number> {
   if (!guardScope) throw new Error('guard scope was not prepared');
   const { changed, fast, changedFiles, changedLineRanges } = guardScope;
   const { loadBaseline, evaluateGuard } = await import('../core/pinner.js');
@@ -96,7 +97,7 @@ export async function runGuardCommand({ targetDir, scan, guardScope }: CommandCo
     ? ` (changed: ${changedFiles?.size ?? 0} files${changedLineRanges ? `, ${lineCount} line ranges` : ''}${fast ? ', fast: cross-file rules skipped' : ''})`
     : '';
   // A found regression is still a FAIL; without one, a failed plugin means nothing was proven.
-  const incomplete = res.passed ? scan.pluginFailures : undefined;
+  const incomplete = res.passed && score.incomplete;
   const verdict = incomplete ? 'INCOMPLETE' : res.passed ? 'PASS' : 'FAIL';
   console.log(
     `unshit guard${scopeLabel}: ${verdict} | score ${res.baselineScore} -> ${res.currentScore} | new: ${res.newFindings.length} | resolved: ${res.resolvedCount}`,
@@ -108,7 +109,8 @@ export async function runGuardCommand({ targetDir, scan, guardScope }: CommandCo
     return 1;
   }
   if (incomplete) {
-    console.error(`unshit guard: incomplete (plugin failed: ${failedPluginNames(incomplete)}).`);
+    const { scanIncompleteReason } = await import('../core/reporters.js');
+    console.error(`unshit guard: incomplete (${scanIncompleteReason(score)}).`);
     return EXIT_INCOMPLETE;
   }
   return 0;

@@ -1,4 +1,4 @@
-import type { Detector, DetectorContext, FileEntry, Finding, PluginFailure, UnshitConfig } from '../contracts.js';
+import type { Detector, DetectorContext, FileEntry, Finding, NotAnalyzed, PluginFailure, UnshitConfig } from '../contracts.js';
 import { BUILTIN_DETECTORS } from '../detectors/index.js';
 import { collectWorkspace, createSourceFileForEntry } from '../walker.js';
 import { FindingCache, entryKey, isCacheableDetector } from './cache.js';
@@ -15,7 +15,7 @@ async function applyDeepUnusedExports(
   config: UnshitConfig,
   files: FileEntry[],
   manifests?: string[],
-): Promise<void> {
+): Promise<string | undefined> {
   const ctx: DetectorContext = { rootDir, config, files, manifests };
   try {
     const { detectDeepUnusedExports } = await import('./deep/unused-exports.js');
@@ -27,8 +27,8 @@ async function applyDeepUnusedExports(
     raw.push(...deep.findings);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error(`unshit: --deep unavailable, falling back to syntactic unused-export scan (${msg})`);
     for (const detector of syntacticUnused) raw.push(...detector.detect(ctx));
+    return msg;
   }
 }
 export { findingFingerprint, isWaived } from './finding-utils.js';
@@ -46,6 +46,10 @@ export interface ScanResult {
   detectors: Detector[];
   /** Present only when a plugin failed, which makes the result incomplete. */
   pluginFailures?: PluginFailure[];
+  /** Files a rule could not analyze, for example because parsing threw. Other files were still scanned. */
+  notAnalyzed: NotAnalyzed[];
+  /** Requested deep analysis was unavailable; syntactic findings may still be present. */
+  deepFailure?: string;
 }
 
 export interface ScanOptions {
@@ -71,6 +75,7 @@ function runPerFileDetectors(
   config: UnshitConfig,
   cacheable: Detector[],
   cache: FindingCache,
+  notAnalyzed: NotAnalyzed[],
 ): Finding[] {
   const raw: Finding[] = [];
   const ruleIds = cacheable.map((d) => d.id);
@@ -85,14 +90,17 @@ function runPerFileDetectors(
       cache.set(key, []);
       continue;
     }
-    const parsed = createSourceFileForEntry(file);
-    if (parsed) file.sourceFile = parsed;
+    let parsed: ReturnType<typeof createSourceFileForEntry>;
     try {
+      parsed = createSourceFileForEntry(file);
+      if (parsed) file.sourceFile = parsed;
       const ctx: DetectorContext = { rootDir, config, files: [file], manifests };
       const fileFindings: Finding[] = [];
       for (const detector of cacheable) fileFindings.push(...detector.detect(ctx));
       cache.set(key, fileFindings);
       raw.push(...fileFindings);
+    } catch (err) {
+      notAnalyzed.push({ source: file.relPath, reason: err instanceof Error ? err.message : String(err) });
     } finally {
       if (parsed) file.sourceFile = undefined;
     }
@@ -109,7 +117,7 @@ async function runCrossFileDetectors(
   crossFile: Detector[],
   options: ScanOptions,
   usageSources?: FileEntry[],
-): Promise<void> {
+): Promise<string | undefined> {
   if (options.onlyFiles) return;
   let syntacticUnused: Detector[] = [];
   let crossFileRun = crossFile;
@@ -125,10 +133,11 @@ async function runCrossFileDetectors(
     const ctx: DetectorContext = { rootDir, config, files, manifests, usageSources };
     for (const detector of crossFileRun) crossFileFindings.push(...detector.detect(ctx));
   }
-  if (options.deep) {
-    await applyDeepUnusedExports(crossFileFindings, syntacticUnused, rootDir, config, files, manifests);
-  }
+  const deepFailure = options.deep
+    ? await applyDeepUnusedExports(crossFileFindings, syntacticUnused, rootDir, config, files, manifests)
+    : undefined;
   raw.push(...crossFileFindings);
+  return deepFailure;
 }
 
 function dedupeAndSort(raw: Finding[], fileMap: Map<string, FileEntry>): Finding[] {
@@ -170,8 +179,12 @@ export async function runScan(
   const { cacheable, crossFile } = splitDetectors(detectors);
 
   const cache = new FindingCache(rootDir, config, { noCache: options.noCache });
-  const raw = runPerFileDetectors(files, manifests, rootDir, config, cacheable, cache);
-  await runCrossFileDetectors(raw, files, manifests, rootDir, config, crossFile, options, usageSources);
+  const notAnalyzed: NotAnalyzed[] = [];
+  const raw = runPerFileDetectors(files, manifests, rootDir, config, cacheable, cache, notAnalyzed);
+  // A file a rule could not analyze stays out of the cross-file rules too, so one pathological file cannot take them down.
+  const skipped = new Set(notAnalyzed.map((p) => p.source));
+  const analyzable = skipped.size === 0 ? files : files.filter((f) => !skipped.has(f.relPath));
+  const deepFailure = await runCrossFileDetectors(raw, analyzable, manifests, rootDir, config, crossFile, options, usageSources);
   let pluginFailures: PluginFailure[] = [];
   if (options.allowPlugins) {
     const plugins = await runPlugins(rootDir, config, files);
@@ -182,7 +195,8 @@ export async function runScan(
 
   const findings = dedupeAndSort(raw, fileMap);
   return {
-    rootDir, config, files, manifests, usageSources, links, findings, detectors,
+    rootDir, config, files, manifests, usageSources, links, findings, detectors, notAnalyzed,
     ...(pluginFailures.length > 0 ? { pluginFailures } : {}),
+    ...(deepFailure !== undefined ? { deepFailure } : {}),
   };
 }

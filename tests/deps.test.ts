@@ -168,6 +168,19 @@ test('deps/unlisted-dependency respects workspace package.json files and workspa
   });
 });
 
+test('deps/unused-dependency finds the dependency key in compact manifests', async () => {
+  const manifest = '{"name":"unused-example","other":{"unused-example":"decoy"},"dependencies":{"unused-example":"1.0.0"}}';
+  await withTempProject({
+    'package.json': manifest,
+    'app.js': 'export const greeting = "hi";\n',
+  }, async (dir) => {
+    const scan = await runScan(dir, { ...DEFAULT_CONFIG });
+    assert.deepEqual(findingsFor(scan, 'deps/unused-dependency').map(({ evidence, span }) => ({ evidence, span })), [
+      { evidence: 'unused-example', span: { line: 1, column: manifest.lastIndexOf('"unused-example"') + 1 } },
+    ]);
+  });
+});
+
 test('deps/unused-dependency spares @types packages and deps named in root config file contents', async () => {
   await withTempProject({
     'package.json': JSON.stringify({ name: 'demo', devDependencies: { autoprefixer: '^10.0.0', '@types/node': '^22.0.0', 'really-unused': '^1.0.0' } }, null, 2),
@@ -304,5 +317,19 @@ test('deps/unused-dependency spares packages referenced only by tailwind/postcss
   }, async (dir) => {
     const scan = await runScan(dir, { ...DEFAULT_CONFIG });
     assert.deepEqual(findingsFor(scan, 'deps/unused-dependency').map((f) => f.evidence), ['left-pad']);
+  });
+});
+
+test('deps/unused-dependency does not mistake Python text for Node package usage', async () => {
+  await withTempProject({
+    'package.json': JSON.stringify({
+      name: 'demo',
+      dependencies: { 'unused-example': '1.0.0', 'used-example': '1.0.0' },
+    }, null, 2),
+    'src/demo.py': 'example = """require("unused-example")"""\n',
+    'src/demo.js': 'import "used-example";\n',
+  }, async (dir) => {
+    const scan = await runScan(dir, { ...DEFAULT_CONFIG });
+    assert.deepEqual(findingsFor(scan, 'deps/unused-dependency').map((f) => f.evidence), ['unused-example']);
   });
 });

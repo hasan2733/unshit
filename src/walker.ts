@@ -512,7 +512,14 @@ function buildEntry(
     configurable: true,
     enumerable: true,
     get() {
-      return hasOverride ? override : parse(base);
+      if (hasOverride) return override;
+      try {
+        return parse(base);
+      } catch {
+        // A file the parser cannot handle (for example nesting deep enough to overflow the stack)
+        // has no AST; the per-file pass reports it as not analyzed.
+        return undefined;
+      }
     },
     set(value: ts.SourceFile | undefined) {
       hasOverride = value !== undefined;

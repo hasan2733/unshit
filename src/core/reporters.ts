@@ -3,12 +3,21 @@ import { VERSION } from '../version.js';
 
 export type OutputFormat = 'human' | 'json' | 'sarif' | 'markdown';
 
+export function scanIncompleteReason(score: ScoreBreakdown): string {
+  const reasons: string[] = [];
+  const plugins = (score.pluginFailures ?? []).map((p) => p.plugin).join(', ');
+  if (plugins) reasons.push(`plugin failed: ${plugins}`);
+  if (score.notAnalyzed?.length) reasons.push(`files not analyzed: ${score.notAnalyzed.length}`);
+  if (score.deepFailure !== undefined) reasons.push('deep analysis unavailable');
+  return reasons.join('; ');
+}
+
 export function formatScanOutput(
   findings: Finding[],
   score: ScoreBreakdown,
   format: OutputFormat,
 ): string {
-  const failedNames = (score.pluginFailures ?? []).map((p) => p.plugin).join(', ');
+  const reason = scanIncompleteReason(score);
 
   if (format === 'json') {
     return JSON.stringify({ score, findings }, null, 2);
@@ -40,10 +49,20 @@ export function formatScanOutput(
                   invocations: [
                     {
                       executionSuccessful: false,
-                      toolExecutionNotifications: (score.pluginFailures ?? []).map((p) => ({
-                        level: 'error',
-                        message: { text: `plugin ${p.plugin} failed: ${p.error}` },
-                      })),
+                      toolExecutionNotifications: [
+                        ...(score.pluginFailures ?? []).map((p) => ({
+                          level: 'error',
+                          message: { text: `plugin ${p.plugin} failed: ${p.error}` },
+                        })),
+                        ...(score.notAnalyzed ?? []).map((f) => ({
+                          level: 'error',
+                          message: { text: `not analyzed ${f.source}: ${f.reason}` },
+                        })),
+                        ...(score.deepFailure !== undefined ? [{
+                          level: 'error',
+                          message: { text: `deep analysis unavailable: ${score.deepFailure}` },
+                        }] : []),
+                      ],
                     },
                   ],
                 }
@@ -59,7 +78,7 @@ export function formatScanOutput(
   if (format === 'markdown') {
     const lines = [
       score.incomplete
-        ? `# unshit Report — **INCOMPLETE** (plugin failed: ${failedNames}) — partial score ${score.score}/100, no grade`
+        ? `# unshit Report — **INCOMPLETE** (${reason}) — partial score ${score.score}/100, no grade`
         : `# unshit Report — Score: **${score.score}/100 (${score.grade})**`,
       '',
       `Scanned **${score.totalFiles}** files (${score.totalLines} lines) · **${score.totalFindings}** findings`,
@@ -75,7 +94,7 @@ export function formatScanOutput(
 
   const header = [
     score.incomplete
-      ? `unshit · INCOMPLETE (plugin failed: ${failedNames}) — partial score ${score.score}/100, no grade`
+      ? `unshit · INCOMPLETE (${reason}) — partial score ${score.score}/100, no grade`
       : `unshit · Health Score: ${score.score}/100 (Grade ${score.grade})`,
     `Files: ${score.totalFiles} | Lines: ${score.totalLines} | Findings: ${score.totalFindings} (error:${score.bySeverity.error}, warn:${score.bySeverity.warn}, info:${score.bySeverity.info})`,
     '',

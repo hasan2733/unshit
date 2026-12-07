@@ -29,11 +29,29 @@ function positionOf(content: string, index: number): { line: number; column: num
   return { line, column };
 }
 
-/** 1-based line/column of the `"key":` occurrence for `key` in a JSON manifest. */
-export function keyLine(text: string, key: string): { line: number; column: number } | null {
-  const m = new RegExp(`^(\\s*)"${escapeRegExp(key)}"`, 'm').exec(text);
-  if (!m) return null;
-  return positionOf(text, (m.index ?? 0) + (m[1] ?? '').length);
+/** Find declared Node dependencies by JSON structure, regardless of whitespace. */
+export function dependencySpans(text: string): Map<string, { line: number; column: number }> {
+  const spans = new Map<string, { line: number; column: number }>();
+  const json = ts.parseJsonText('package.json', text);
+  const statement = json.statements[0];
+  if (!statement || !ts.isExpressionStatement(statement) || !ts.isObjectLiteralExpression(statement.expression)) return spans;
+  const declarations = new Map<string, ts.Expression>();
+  for (const property of statement.expression.properties) {
+    if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.name)) continue;
+    if (property.name.text === 'dependencies' || property.name.text === 'devDependencies') {
+      declarations.set(property.name.text, property.initializer);
+    }
+  }
+  for (const section of ['dependencies', 'devDependencies']) {
+    const value = declarations.get(section);
+    if (!value || !ts.isObjectLiteralExpression(value)) continue;
+    for (const property of value.properties) {
+      if (!ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.name)) continue;
+      const lc = json.getLineAndCharacterOfPosition(property.name.getStart(json));
+      spans.set(property.name.text, { line: lc.line + 1, column: lc.character + 1 });
+    }
+  }
+  return spans;
 }
 
 export function readJson(rootDir: string, rel: string): Record<string, unknown> | null {
@@ -226,7 +244,7 @@ function skipRunnerFlags(tokens: string[], start: number): number {
  * or `bunx`/`bun x`, or `yarn X`/`pnpm X`. `npm run X`, `npm X`, `pnpm run X`, `echo X` and
  * occurrences inside larger words or quoted strings-as-data do not count.
  */
-export function scriptInvokesCommand(value: string, command: string): boolean {
+export function scriptInvokesCommand(value: string, command: string, explicitBinOnly = false): boolean {
   for (const segment of value.split(SHELL_COMMAND_SPLIT_RE)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean).map(unquoteToken);
     let i = 0;
@@ -234,6 +252,9 @@ export function scriptInvokesCommand(value: string, command: string): boolean {
     while (i < tokens.length && (tokens[i] === 'cross-env' || ENV_ASSIGN_RE.test(tokens[i]!))) i++;
     if (i >= tokens.length) continue;
     const first = tokens[i]!;
+    const bin = /^(?:\.\.?\/)*node_modules\/\.bin\/([^/]+)$/.exec(first)?.[1];
+    if (bin === command) return true;
+    if (explicitBinOnly) continue;
     if (first === command) return true;
     if (!SCRIPT_RUNNER_WORDS.has(first)) continue;
     let j = i + 1;
@@ -268,6 +289,9 @@ export function commandsReference(
   // `webpack-cli` ships the `webpack` binary: a script that runs the `webpack`
   // command requires `webpack-cli`, even when the package name never appears.
   const provided = name === WEBPACK_CLI_PACKAGE ? [...bins, WEBPACK_COMMAND] : bins;
+  // An explicit bin path cannot be a runner alias for a same-named script.
+  if (commands.some((value) => value.includes('node_modules/.bin/')
+    && [...provided, name].some((bin) => scriptInvokesCommand(value, bin, true)))) return true;
   return provided.some((bin) => !Object.hasOwn(scripts, bin)
     // `dotenv -c -- biome check` runs `biome` after the wrapper's `--`.
     && commands.some((value) => value.split(/\s--\s/).some((part) => scriptInvokesCommand(part, bin))));

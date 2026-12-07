@@ -134,9 +134,16 @@ export async function main(argv: string[]): Promise<number> {
   const { runScan } = await import('./core/scanner.js');
   const scan = await runScan(targetDir, config, [], { noCache, deep, onlyFiles, allowPlugins });
   const { computeScore } = await import('./core/scorer.js');
-  const score = computeScore(scan.files, scan.findings, { strict: strictScore, pluginFailures: scan.pluginFailures });
+  const score = computeScore(scan.files, scan.findings, {
+    strict: strictScore,
+    pluginFailures: scan.pluginFailures,
+    notAnalyzed: scan.notAnalyzed,
+    deepFailure: scan.deepFailure,
+  });
 
   const handler = SCAN_HANDLERS[cmd]!;
+  for (const p of scan.notAnalyzed) console.error(`unshit: not analyzed ${p.source}: ${p.reason}`);
+  if (scan.deepFailure !== undefined) console.error(`unshit: --deep unavailable, fell back to syntactic unused-export scan (${scan.deepFailure})`);
   const exitCode = await handler({ rest, targetDir, config, scan, score, format, guardScope });
   if (format === 'human' && !noCache) {
     const { checkFeedbackPrompt, setAutoNotesEnabled, shouldSuggestEnableAutoNotes } = await import('./core/feedback.js');

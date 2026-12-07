@@ -123,6 +123,11 @@ export interface PluginFailure {
   error: string;
 }
 
+export interface NotAnalyzed {
+  source: string;
+  reason: string;
+}
+
 export interface ScoreBreakdown {
   score: number;
   /** null when the result is incomplete: no grade is given for checks that did not run. */
@@ -130,6 +135,8 @@ export interface ScoreBreakdown {
   /** Present only when a check did not run. `score` then covers the checks that did. */
   incomplete?: true;
   pluginFailures?: PluginFailure[];
+  notAnalyzed?: NotAnalyzed[];
+  deepFailure?: string;
   /** Present only for `score --strict`. */
   strict?: boolean;
   /** Points the strict absolute penalty removed, present only for `score --strict`. */

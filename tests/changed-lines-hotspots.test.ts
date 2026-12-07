@@ -104,6 +104,7 @@ test('evaluateGuard filters findings by inclusive overlap with changed line rang
       finding('b.ts', 11, 11, 'error', 'other-file'),
     ],
     detectors: [],
+    notAnalyzed: [],
   };
   const ranges = new Map([['a.ts', [{ start: 10, end: 12 }]]]);
   const res = evaluateGuard(scan, EMPTY_BASELINE, new Set(['a.ts', 'b.ts']), ranges);
@@ -138,6 +139,7 @@ test('computeHotspots ranks by churn-weighted density and warns on shallow clone
         finding('cold.ts', 2, undefined, 'info', 'cold'),
       ],
       detectors: [],
+    notAnalyzed: [],
     };
 
     const hotspots = await computeHotspots(dir, scan, { top: 2 });

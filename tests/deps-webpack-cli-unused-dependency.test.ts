@@ -163,7 +163,7 @@ test('A: the webpack-cli rule leaves other script references untouched', async (
         c: './node_modules/.bin/zz-clean dist',
       },
       devDependencies: { 'zz-loader': '1.0.0', 'zz-env': '1.0.0', 'zz-clean': '1.0.0' },
-    }),
+    }, null, 2),
     'a.js': 'module.exports = {};\n',
   }, async (dir) => {
     assert.deepEqual(await unusedDeps(dir), []);
