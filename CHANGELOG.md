@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- `unshit note` now validates the rule id against the known detector, skills, and plugin rule ids (plus `general`). An unknown id exits 2 with closest-id suggestions and does not write to `.unshit/feedback.jsonl`.
 - `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components. It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
 
 ### Changed
