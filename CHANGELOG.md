@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-07
+
 ### Added
 - `css/undefined-token`: reports `var(--token, fallback)` where `--token` is never defined in the project's stylesheets, so the fallback always renders and the token does nothing. Tokens set at runtime belong in the new `runtimeTokens` config list; with `scanComponentStyles` on it also reads component `<style>` blocks. ([#62](https://github.com/elbayoumi/unshit/issues/62))
 - `css/design-drift` reads `<style>` and `<style scoped>` blocks in `.vue`, `.svelte` and `.astro` files when the new `scanComponentStyles` setting is on, reusing the tokens declared in `.css`/`.scss`. The setting is off by default, so existing findings, scores and exit codes do not change. ([#57](https://github.com/elbayoumi/unshit/issues/57))
@@ -353,7 +355,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - npm package metadata.
 
-[Unreleased]: https://github.com/elbayoumi/unshit/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/elbayoumi/unshit/compare/v0.12.0...v1.0.0
 [0.12.0]: https://github.com/elbayoumi/unshit/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/elbayoumi/unshit/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/elbayoumi/unshit/compare/v0.10.2...v0.11.0
