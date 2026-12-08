@@ -318,7 +318,7 @@ export function nextConventionFiles(ctx: DetectorContext): Set<string> {
 }
 
 const TOOL_LOADED_RE =
-  /(^|\/)(gatsby-(?:config|node|browser|ssr)|ember-cli-build|testem|(?:karma|protractor|nightwatch|wdio)(?:\.[\w-]+)?\.conf)\.[cm]?[jt]sx?$/;
+  /(^|\/)(gatsby-(?:config|node|browser|ssr)|ember-cli-build|testem|(?:karma|protractor|nightwatch|wdio)(?:\.[\w-]+)?\.conf|gulpfile|Gruntfile|webpack\.mix)\.[cm]?[jt]sx?$/;
 
 /** Files a tool finds by their name and loads without any import. */
 export function isToolLoadedFile(relPath: string): boolean {
@@ -329,7 +329,8 @@ export function isTestConventionEntry(relPath: string): boolean {
   return /(^|\/)(__mocks__|__tests__)\//.test(relPath)
     || /(^|\/)(e2e|cypress|playwright)\//.test(relPath)
     || /(^|\/)\.storybook\//.test(relPath)
-    || /[^/]*\.stories?\.[cm]?[jt]sx?$/.test(relPath);
+    || /[^/]*\.stories?\.[cm]?[jt]sx?$/.test(relPath)
+    || /(^|\/)[^/]*_(?:test|spec)\.[cm]?[jt]sx?$/.test(relPath);
 }
 
 /** Resolves `<script src="...">` targets in HTML files under `rootDir`. */
