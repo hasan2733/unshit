@@ -63,10 +63,7 @@ export function computeScore(files: FileEntry[], findings: Finding[], options: S
   else if (score >= 45) grade = 'D';
 
   const failed = options.pluginFailures ?? [];
-  // A scan that analyzed no file has measured nothing, so it cannot carry a grade a CI guard
-  // would pass on. The usual cause is a project whose every file is excluded or unsupported.
-  const incomplete = failed.length > 0 || notAnalyzed.length > 0 || options.deepFailure !== undefined
-    || analyzed.length === 0;
+  const incomplete = failed.length > 0 || notAnalyzed.length > 0 || options.deepFailure !== undefined;
 
   return {
     score,

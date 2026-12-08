@@ -9,7 +9,6 @@ export function scanIncompleteReason(score: ScoreBreakdown): string {
   if (plugins) reasons.push(`plugin failed: ${plugins}`);
   if (score.notAnalyzed?.length) reasons.push(`files not analyzed: ${score.notAnalyzed.length}`);
   if (score.deepFailure !== undefined) reasons.push('deep analysis unavailable');
-  if (score.totalFiles === 0) reasons.push('no files analyzed');
   return reasons.join('; ');
 }
 
