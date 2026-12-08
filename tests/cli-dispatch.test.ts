@@ -41,7 +41,11 @@ test('cli dispatch: scan --abort does not clean stale worktrees', async () => {
     await writeFile(join(dir, '.unshit', 'lock'), 'lock', 'utf8');
 
     const r = run(['scan', dir, '--abort']);
-    assert.equal(r.status, 0, r.stderr);
+    // This directory holds no source file, so the scan analyzes nothing. That is an incomplete
+    // scan, not a clean one: it reports no grade and exits 3 (#43). The abort behaviour is what
+    // this test is about, so the exit code is asserted as 3 rather than 0.
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stdout + r.stderr, /INCOMPLETE \(no files analyzed\)/);
     assert.doesNotMatch(r.stdout + r.stderr, /removed .* stale worktree/);
     assert.equal(await readFile(join(dir, '.unshit', 'wt', 'foo', 'f.txt'), 'utf8'), 'x');
   } finally {
