@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components. It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
+- A malformed `unshit.config.json` now fails with `unshit.config.json: <parse error>` instead of a bare parser message that does not say which file it came from.
 
 ### Changed
 - `slop/redundant-catch` on an empty `catch {}` is now `info` with fixability `manual` (it was `warn` / `ai`). Cleanup like `try { stream.destroy(); } catch {}` is idiomatic, and the fixer never touched these, so the finding promised a fix that was always skipped. A comment inside the block saying why it is safe still silences it. A catch that only rethrows is unchanged: `warn`, and `fix --apply` unwraps it.
