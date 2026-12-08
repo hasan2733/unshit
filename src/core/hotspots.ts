@@ -13,6 +13,8 @@ const SEVERITY_WEIGHT: Record<Severity, number> = {
 interface HotspotOptions {
   since?: string;
   top?: number;
+  /** `false` outside a git work tree: churn is not read and files rank by finding density alone. */
+  churn?: boolean;
 }
 
 interface Hotspot {
@@ -167,8 +169,9 @@ export async function computeHotspots(
   const limit = opts.top === undefined ? 10 : Math.max(0, Math.floor(opts.top));
   if (limit === 0) return [];
 
-  await warnIfShallow(rootDir);
-  const churn = await collectChurn(rootDir, opts.since ?? '90.days');
+  const withChurn = opts.churn !== false;
+  if (withChurn) await warnIfShallow(rootDir);
+  const churn = withChurn ? await collectChurn(rootDir, opts.since ?? '90.days') : new Map<string, Churn>();
 
   const findingsByFile = new Map<string, Finding[]>();
   for (const finding of scan.findings) {
@@ -182,9 +185,8 @@ export async function computeHotspots(
     const fileChurn = churn.get(file.relPath) ?? { commits: 0, lines: 0 };
     const fileFindings = findingsByFile.get(file.relPath) ?? [];
     const weightedFindings = fileFindings.reduce((sum, f) => sum + SEVERITY_WEIGHT[f.severity], 0);
-    const score =
-      Math.log1p(fileChurn.commits + fileChurn.lines * 0.1) *
-      ((weightedFindings / Math.max(20, file.lines.length)) * 100);
+    const density = (weightedFindings / Math.max(20, file.lines.length)) * 100;
+    const score = withChurn ? Math.log1p(fileChurn.commits + fileChurn.lines * 0.1) * density : density;
 
     const hotspot: Hotspot = {
       file: file.relPath,
