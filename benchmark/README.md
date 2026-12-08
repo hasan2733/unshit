@@ -514,6 +514,7 @@ node benchmark/r18/metrics.mjs --key <dir>/key.json --primary <files> --second <
 - **Outputs:** `benchmark/parity/snapshot.json`; exit 1 lists every differing case and command.
 - **Runtime:** about 1.5 s per case on one core, so several minutes for the full set.
 - **Note:** the pin baseline's `createdAt` is normalized; nothing else is.
+- **Recorded change, #43 (2026-12-08):** one case moved, `hard-negatives/god-generated-dart`, in all four commands (`scan-json`, `scan-human`, `score`, `pin`): exit code 0 -> 3 and a new output hash. The case analyzes no files, and a zero-file scan is now `INCOMPLETE (no files analyzed)` with no grade and exit 3, so a CI guard cannot pass on a project it never looked at. The other 187 cases are byte-identical to their previous recording.
 
 ## 19. Standards rule cards — `benchmark/standards/`
 

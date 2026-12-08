@@ -1556,20 +1556,20 @@
     },
     "hard-negatives/god-generated-dart": {
       "scan-json": {
-        "exit": 0,
-        "sha256": "fbda74d88dc06018ed0167463ada91172a2a774314193ea911b49ceb7bd1a076"
+        "exit": 3,
+        "sha256": "5459753334beddec456737ee58ac1d25a0205c3f94270736fcce3eb7c6c3299a"
       },
       "scan-human": {
-        "exit": 0,
-        "sha256": "96cd946cbf6e870cb74ea6dfd24a632c0aef9a5bfb35b4fbe601884c4e6862ea"
+        "exit": 3,
+        "sha256": "4fcef8cb9f1bcfb87d9d73ab7548b7935bc56b2ffca62d834d42b0542f41b03d"
       },
       "score": {
-        "exit": 0,
-        "sha256": "dcf5275847ff8a30e448996b7667de8129930dc0e151d29249067ca5eee7091f"
+        "exit": 3,
+        "sha256": "1838001f3635ea3d4ef1e06416a72c3f67cbfa77d7c1bcc7c43e072e42182c6d"
       },
       "pin": {
-        "exit": 0,
-        "sha256": "4548e5ee9ffa096dc227fe60fe372fe42e12968538fa000d2bef5bbe72c5cfd5"
+        "exit": 3,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
     "hard-negatives/god-hook-like-names": {

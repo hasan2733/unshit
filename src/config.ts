@@ -142,7 +142,8 @@ export async function loadConfig(rootDir: string): Promise<UnshitConfig> {
     if (code === 'ENOENT') {
       return { ...DEFAULT_CONFIG };
     }
-    throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`unshit.config.json: ${message}`);
   }
 
   const config: UnshitConfig = {

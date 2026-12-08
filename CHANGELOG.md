@@ -7,9 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - `unshit note` now validates the rule id against the known detector, skills, and plugin rule ids (plus `general`). An unknown id exits 2 with closest-id suggestions and does not write to `.unshit/feedback.jsonl`.
+- `unshit hotspots` outside a git work tree no longer prints `churn: 0 commits / 0 lines` on every row as if it had measured churn. The header now says `churn: unavailable (not a git work tree)` once, and files rank by finding density alone.
 - `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components. It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
+- A malformed `unshit.config.json` now fails with `unshit.config.json: <parse error>` instead of a bare parser message that does not say which file it came from.
+- `ts/unused-file` no longer reports `*_test.*` / `*_spec.*` files, or `gulpfile.*`, `Gruntfile.*`, `webpack.mix.*`, as dead code. The test runner and those tools load them by name with no import, so they were false positives, and `fix --delete-files` would have deleted them.
 
 ### Changed
+- A scan that analyzed no files is now `INCOMPLETE (no files analyzed)`: it prints no grade and exits 3, so a CI guard cannot pass on a project it never looked at. Before, an empty scan, or one whose every file was excluded or unsupported, printed `100/100 (Grade A)` and exited 0. This changes the `scan` contract for zero-file projects.
 - `slop/redundant-catch` on an empty `catch {}` is now `info` with fixability `manual` (it was `warn` / `ai`). Cleanup like `try { stream.destroy(); } catch {}` is idiomatic, and the fixer never touched these, so the finding promised a fix that was always skipped. A comment inside the block saying why it is safe still silences it. A catch that only rethrows is unchanged: `warn`, and `fix --apply` unwraps it.
 
 ## [1.1.0] - 2026-12-07

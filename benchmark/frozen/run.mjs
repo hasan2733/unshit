@@ -198,8 +198,15 @@ function scanDir(caseDir) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
-    const stderr = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr) : '';
-    die(`scan failed for ${caseDir}${stderr ? `:\n${stderr}` : ''}`);
+    // Exit 3 means the scan is INCOMPLETE, not failed: it ran and produced a full JSON result but
+    // could not grade it, for example because it analyzed no files (#43). Anything else is a real
+    // failure. Do not treat 3 as success anywhere else: an incomplete scan must never look clean.
+    const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+    if (status !== 3) {
+      const stderr = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr) : '';
+      die(`scan failed for ${caseDir}${stderr ? `:\n${stderr}` : ''}`);
+    }
+    stdout = error && typeof error === 'object' && 'stdout' in error ? String(error.stdout) : '';
   }
   let parsed;
   try {
